@@ -76,10 +76,10 @@ describe('Governor portal frame (P39, D247)', () => {
     expect(within(screen.getByRole('banner')).getByText(link)).toBeInTheDocument()
   })
 
-  it('keeps the P28 sign-off page under Sign-off', async () => {
+  it('shows the Sign-off page under Sign-off (P40)', async () => {
     governorSession()
     renderApp('/governor/units')
-    expect(await screen.findByRole('heading', { name: /Governor portal/ })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: 'Sign-off' })).toBeVisible()
     expect(
       within(screen.getByRole('navigation', { name: 'Governor sections' })).getByRole('link', {
         name: 'Sign-off',

@@ -1,7 +1,7 @@
 """The SME's notifications (P37, D227, D241): ``/api/v1/notifications``. Their own notices only;
 another user's notice is 404 like a missing one. The bell polls ``/unread-count``."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query
@@ -26,6 +26,9 @@ router = APIRouter(
 )
 
 
+_RETURNERS: dict[str, Literal["admin", "governor"]] = {"admin": "admin", "governor": "governor"}
+
+
 def notification_out(n: Notification) -> NotificationOut:
     p = n.payload
     request = p.get("request_id")
@@ -37,6 +40,7 @@ def notification_out(n: Notification) -> NotificationOut:
         due_date=p.get("due_date"),
         request_id=None if request is None else UUID(request),
         note=p.get("note"),
+        returned_by=_RETURNERS.get(p.get("by", "")),
         created_at=n.created_at,
         read_at=n.read_at,
     )

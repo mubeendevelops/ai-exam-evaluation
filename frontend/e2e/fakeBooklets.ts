@@ -219,6 +219,74 @@ export class FakeBooklets {
     return Date.now() < this.pendingUntil
   }
 
+  /** `UnitMarksOut` (P40): the booklet as the freeze would keep it. */
+  private marksOut() {
+    const reasons = (this.submission?.unmarked ?? []) as {
+      booklet_id: string
+      reason: string
+      note?: string
+    }[]
+    const reason = reasons.find((u) => u.booklet_id === BOOKLET)
+    const approved = !reason && Boolean(this.final?.startsWith('approved'))
+    const total = approved ? this.total() : null
+    const row = {
+      booklet_id: BOOKLET,
+      student_id: STUDENT.id,
+      name: STUDENT.name,
+      roll_number: STUDENT.usn,
+      outcome: approved ? 'approved' : 'unmarked',
+      reason: reason?.reason ?? null,
+      note: reason?.note ?? '',
+      total,
+      max_marks: 6,
+      percent: total === null ? null : Math.round((total / 6) * 1000) / 10,
+      sheets: approved
+        ? this.sheets.map((sh) => ({
+            version: sh.version,
+            total: sh.total,
+            max_marks: 6,
+            issued_at: '2026-10-28T09:00:00Z',
+            pdf_url: `/api/v1/units/${UNIT}/booklets/${BOOKLET}/sheets/${sh.version}/pdf`,
+          }))
+        : [],
+      answers: ['1', '2'].map((label) => ({
+        slot_label: label,
+        question_code: `Q-${label}`,
+        max_marks: 3,
+        ai_mark: label === '1' ? this.suggestion.mark : 1.5,
+        sme_mark: approved ? this.mark(label) : null,
+        counted: approved,
+      })),
+    }
+    const percent = row.percent
+    return {
+      unit: this.unitOut(),
+      preview: this.unitState === 'submitted',
+      summary: {
+        booklets: 1,
+        marked: approved ? 1 : 0,
+        unmarked: {
+          absent: reason?.reason === 'absent' ? 1 : 0,
+          unreadable: reason?.reason === 'unreadable' ? 1 : 0,
+          other: reason?.reason === 'other' ? 1 : 0,
+        },
+        mean_percent: percent,
+        pass_rate: percent === null ? null : percent >= 40 ? 100 : 0,
+        pass_percent: 40,
+        distribution: Array.from({ length: 10 }, (_, i) =>
+          percent !== null && Math.min(9, Math.floor(percent / 10)) === i ? 1 : 0,
+        ),
+        answers_compared: approved ? 2 : 0,
+        answers_changed: 0,
+        changed_share: approved ? 0 : null,
+      },
+      rows: [row],
+      matching: 1,
+      offset: 0,
+      limit: 25,
+    }
+  }
+
   private bookletOut() {
     const status = this.stage()
     const done = !['uploaded', 'processing', 'reading', 'text_ready'].includes(status)
@@ -554,6 +622,7 @@ export class FakeBooklets {
         unmarked: body.unmarked,
         returned_at: null,
         returned_by: null,
+        returned_by_role: null,
         return_note: '',
       }
       return json(200, this.unitOut())
@@ -566,7 +635,11 @@ export class FakeBooklets {
       this.submission = {
         ...this.submission,
         returned_at: '2026-10-28T11:00:00Z',
-        returned_by: { id: 'a-1', name: 'Admin' },
+        returned_by:
+          this.viewer === 'governor'
+            ? { id: 'g-1', name: 'Dr. Governor' }
+            : { id: 'a-1', name: 'Admin' },
+        returned_by_role: this.viewer === 'governor' ? 'governor' : 'admin',
         return_note: body.note,
       }
       return json(200, this.unitOut())
@@ -577,6 +650,17 @@ export class FakeBooklets {
       this.unitState = 'frozen'
       this.unitVersion++
       return json(200, this.unitOut())
+    }
+    // --- the Governor's review (P40): marks of a submitted or frozen unit, the sheet PDFs ---
+    if (method === 'GET' && path === `/units/${UNIT}/marks`) {
+      if (this.viewer !== 'governor') return json(403, { detail: 'Your role cannot do this.' })
+      if (this.unitState === 'open') return json(404, { detail: 'Not found.' })
+      return json(200, this.marksOut())
+    }
+    if (method === 'GET' && path.startsWith(`/units/${UNIT}/booklets/${BOOKLET}/sheets/`)) {
+      if (this.viewer !== 'governor' || this.unitState === 'open')
+        return json(404, { detail: 'Not found.' })
+      return route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.7 fake' })
     }
     // --- transfers and the delegation inbox (P27) ---
     if (method === 'POST' && path === `/units/${UNIT}/delegation-requests`) {

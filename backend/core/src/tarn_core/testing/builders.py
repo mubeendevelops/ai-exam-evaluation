@@ -79,6 +79,7 @@ from tarn_core.services.subjects import SubjectService
 from tarn_core.services.totals import TotalsService
 from tarn_core.services.transfers import TransferService
 from tarn_core.services.unit_flow import UnitFlowService
+from tarn_core.services.unit_marks import UnitMarksService
 from tarn_core.services.units import UnitService
 from tarn_core.testing import FixedCreditScorer, MemoryMailer
 
@@ -356,6 +357,7 @@ class Services:
     transfers: TransferService
     delegation: DelegationService
     unit_flow: UnitFlowService
+    unit_marks: UnitMarksService
     deletion: ContentDeletion
     usage: QuestionUsageService
     notifications: NotificationService
@@ -376,6 +378,17 @@ def make_services(
         content=mem.content,
         units=mem.units,
         runtime=rt,
+    )
+    flow = UnitFlowService(
+        units=mem.units,
+        users=mem.users,
+        booklets=mem.booklets,
+        scores=mem.scores,
+        sheets=mem.sheets,
+        content=mem.content,
+        mailer=mailer,
+        runtime=rt,
+        notifications=mem.notifications,
     )
     return Services(
         units=UnitService(
@@ -406,16 +419,16 @@ def make_services(
             runtime=rt,
             notifications=mem.notifications,
         ),
-        unit_flow=UnitFlowService(
+        unit_flow=flow,
+        unit_marks=UnitMarksService(
             units=mem.units,
             users=mem.users,
+            students=mem.students,
+            colleges=mem.colleges,
             booklets=mem.booklets,
-            scores=mem.scores,
             sheets=mem.sheets,
-            content=mem.content,
-            mailer=mailer,
-            runtime=rt,
-            notifications=mem.notifications,
+            blobs=mem.blobs,
+            flow=flow,
         ),
         deletion=ContentDeletion(
             content=mem.content,

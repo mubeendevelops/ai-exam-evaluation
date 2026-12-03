@@ -96,3 +96,15 @@ class YearMarks:
     @property
     def pass_rate(self) -> Decimal | None:
         return rate(self.passed, self.marked)
+
+
+BANDS = 10
+"""The distribution's bands: 0-10 %, 10-20 %, ... 90-100 % (P40; P41's tables reuse them)."""
+
+
+def band(total: Decimal, max_marks: Decimal) -> int:
+    """The 10-point band of a booklet's percent, 0 to 9: a band holds its lower edge (exactly
+    40 % is in band 4); full marks fall in the last band, a total below 0 in the first."""
+    if max_marks <= 0:
+        raise InvariantError("a booklet with no marks to give has no percentage")
+    return max(0, min(int(total * BANDS // max_marks), BANDS - 1))

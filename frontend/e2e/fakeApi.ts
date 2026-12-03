@@ -30,6 +30,7 @@ const CAPABILITIES: Record<Role, string[]> = {
     'upload_booklets',
     'view_overview',
     'view_progress',
+    'receive_notices',
   ],
   sme: [
     'author_content',
@@ -38,8 +39,9 @@ const CAPABILITIES: Record<Role, string[]> = {
     'submit_units',
     'view_own_work',
     'view_progress',
+    'receive_notices',
   ],
-  governor: ['freeze_units'],
+  governor: ['freeze_units', 'return_units', 'view_marks', 'receive_notices'],
 }
 
 /**
@@ -270,6 +272,22 @@ export class FakeApi {
       case 'GET /units':
       case 'GET /delegation-requests':
         return json(200, [])
+
+      // The Governor's dashboard (P39): figures from frozen units only; nothing frozen here.
+      case 'GET /governor/summary':
+        return json(200, {
+          academic_year: { start: '2026-07-01', end: '2027-07-01', label: '2026-27' },
+          units_waiting: 0,
+          overdue_units: 0,
+          frozen_this_year: 0,
+          booklets_marked: 0,
+          booklets_unmarked: 0,
+          mean_percent: null,
+          pass_rate: null,
+          pass_percent: 40,
+          open_report_requests: 0,
+          attention: [],
+        })
 
       // The SME's bell and search (P37): nothing to tell, nothing found.
       case 'GET /notifications/unread-count':

@@ -16,6 +16,7 @@ from tarn_core.domain.notifications import (
     NotificationPage,
 )
 from tarn_core.domain.personas import Capability
+from tarn_core.domain.tenancy import Role
 from tarn_core.domain.unit import DelegationRequest, Unit
 from tarn_core.errors import InvariantError
 from tarn_core.ids import CollegeId, NotificationId, UserId
@@ -68,8 +69,9 @@ class Notices:
         else:
             self._add(unit, former, NotificationKind.TRANSFERRED_AWAY)
 
-    def returned(self, unit: Unit, note: str) -> None:
-        self._add(unit, unit.owner_id, NotificationKind.RETURNED, {"note": note})
+    def returned(self, unit: Unit, note: str, *, by: Role = Role.ADMIN) -> None:
+        """``by``: who sent it back, the admin or the Governor (D252)."""
+        self._add(unit, unit.owner_id, NotificationKind.RETURNED, {"note": note, "by": by.value})
 
     def declined(self, unit: Unit, request: DelegationRequest) -> None:
         """No note: the SME reads it in their request list."""

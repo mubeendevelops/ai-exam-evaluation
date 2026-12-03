@@ -5,7 +5,10 @@
   in the machine stages and open amendment drafts are refused: they are still changing. The
   locks on the unit's booklets are released. From then on nothing in the unit changes
   (``services.unit_guard``).
-- **Return** (the admin, with a note): the unit is open again for its SME, who is emailed.
+- **Return** (the admin, or the Governor since P40, with a note): the unit is open again for
+  its SME, who is notified and emailed; the submission records who returned it.
+- **Preview** (the Governor, P40, D251): the frozen record a submitted unit would get, built
+  by the freeze's own code; nothing written, nothing audited.
 - **Freeze** (the Governor): the unit is signed off for good. The frozen record (marks per
   booklet and answer, the paper versions with their slots, the result sheet versions) is
   written in the same transaction; reports read it (D168), and it stays when the paper and its
@@ -24,6 +27,7 @@ from tarn_core.domain.booklet import APPROVED_STATUSES, AnswerStatus, Booklet, B
 from tarn_core.domain.common import JsonValue
 from tarn_core.domain.content import Question, Subject
 from tarn_core.domain.personas import Capability
+from tarn_core.domain.tenancy import Role
 from tarn_core.domain.unit import (
     FrozenAnswer,
     FrozenBooklet,
@@ -93,6 +97,13 @@ NEEDS_REASON = "Give a reason for each booklet that is not marked ({n} without o
 NO_REASON_NEEDED = "A marked booklet needs no reason: remove it from the list."
 NOT_IN_UNIT = "A booklet in the list is not in this unit."
 NOT_SUBMITTED = "Only a submitted unit can be returned or frozen."
+
+RETURNED_BY: Mapping[Role, str] = {
+    Role.ADMIN: "your admin",
+    Role.GOVERNOR: "the Governor",
+    Role.SME: "an SME",
+}
+"""Who sent a unit back, as the SME's email says it (D252)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -183,6 +194,17 @@ class UnitFlowService:
         if record is None:
             raise NotFoundError(f"frozen record of unit {unit_id}")
         return record
+
+    def preview(self, college_id: CollegeId, actor_id: UserId, unit_id: UnitId) -> FrozenUnit:
+        """The frozen record a submitted unit would get if it were frozen now (D251), built by
+        the same function the freeze uses: what the Governor reviews is what is frozen. Nothing
+        is written or audited. Any unit that is not submitted is not found."""
+        require(self._users.get(college_id, actor_id), Capability.VIEW_MARKS)
+        unit = self._units.get(college_id, unit_id)
+        submission = self.latest_submission(college_id, unit.id)
+        if unit.state is not UnitState.SUBMITTED or submission is None or submission.returned:
+            raise NotFoundError(f"unit {unit_id}")
+        return self._record(college_id, actor_id, unit, submission)
 
     # --- submit ------------------------------------------------------------------------------
 
@@ -298,7 +320,7 @@ class UnitFlowService:
         note: str,
         expected_version: int | None = None,
     ) -> Unit:
-        require(self._users.get(college_id, actor_id), Capability.RETURN_UNITS)
+        actor = require(self._users.get(college_id, actor_id), Capability.RETURN_UNITS)
         note = check_reason(note, "note")
         unit = self._units.get(college_id, unit_id)
         self._check_version(unit, expected_version)
@@ -324,28 +346,34 @@ class UnitFlowService:
                 "version": reopened.version,
                 "submission_id": str(submission.id),
                 "note_given": True,
+                "by": actor.role.value,
             },
         )
-        self._notices.returned(reopened, note)
+        self._notices.returned(reopened, note, by=actor.role)
         owner = self._users.get(college_id, unit.owner_id)
         self._mailer.send(
-            self._returned_email(college_id, reopened, owner.email, owner.display_name, note)
+            self._returned_email(
+                college_id, reopened, owner.email, owner.display_name, note, by=actor.role
+            )
         )
         return reopened
 
     def _returned_email(
-        self, college_id: CollegeId, unit: Unit, to: str, name: str, note: str
+        self, college_id: CollegeId, unit: Unit, to: str, name: str, note: str, *, by: Role
     ) -> EmailMessage:
         paper = paper_summary(self._content, self._units, college_id, unit.id, unit.paper_id)
+        who = RETURNED_BY[by]
+        who_ = who[0].upper() + who[1:]
         return EmailMessage(
             to=to,
             subject=f"Tarn: unit {unit.code} returned to you",
             text=(
                 f"Hello {name},\n\n"
-                f"Your admin has returned the unit {unit.code} to you; it is open again.\n\n"
+                f"{who_} has returned the unit {unit.code} to you; it is open "
+                "again.\n\n"
                 f"Paper: {paper.title} ({paper.exam_code})\n"
                 f"Student year: {unit.year}\n\n"
-                f"The admin's note:\n{note}\n\n"
+                f"{who_}'s note:\n{note}\n\n"
                 "Sign in to Tarn AI Evaluation, make the changes and submit the unit again."
             ),
         )
@@ -537,6 +565,7 @@ class UnitFlowService:
 __all__ = [
     "MACHINE",
     "MARKED",
+    "RETURNED_BY",
     "PaperSummary",
     "UnitFlowService",
     "paper_summary",

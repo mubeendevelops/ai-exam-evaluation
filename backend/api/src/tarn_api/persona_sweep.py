@@ -98,6 +98,11 @@ ACCESS: Mapping[tuple[str, str], Access] = {
     ("POST", "/api/v1/units/{unit_id}/return"): _needs(C.RETURN_UNITS),
     ("POST", "/api/v1/units/{unit_id}/freeze"): _FREEZE,
     ("GET", "/api/v1/units/{unit_id}/frozen-record"): _FREEZE,
+    # --- the Governor's review: marks and sheet PDFs of submitted and frozen units (P40) -----
+    ("GET", "/api/v1/units/{unit_id}/marks"): _needs(C.VIEW_MARKS),
+    ("GET", "/api/v1/units/{unit_id}/booklets/{booklet_id}/sheets/{version}/pdf"): _needs(
+        C.VIEW_MARKS
+    ),
     # --- the admin's dashboard, progress report and health box: counts, never marks (P29) ----
     ("GET", "/api/v1/overview"): _OVERVIEW,
     ("GET", "/api/v1/overview/progress"): _OVERVIEW,

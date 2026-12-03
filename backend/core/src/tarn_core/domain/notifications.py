@@ -38,8 +38,11 @@ class NotificationKind(StrEnum):
 DUE_KINDS = frozenset({NotificationKind.DUE_SOON, NotificationKind.OVERDUE})
 """The kinds the sweep writes; their (unit, kind, day) is unique."""
 
-PAYLOAD_KEYS = frozenset({"unit_code", "due_date", "request_id", "note"})
-"""Everything a notice may carry: codes, dates and ids, and the admin's return note."""
+PAYLOAD_KEYS = frozenset({"unit_code", "due_date", "request_id", "note", "by"})
+"""Everything a notice may carry: codes, dates and ids, and the return note with who returned
+the unit (``by``: ``admin`` or ``governor``, P40)."""
+
+RETURNERS = frozenset({"admin", "governor"})
 
 PAGE_MAX = 50
 
@@ -74,6 +77,9 @@ class Notification:
                 raise InvariantError("only a returned unit's notice carries a note")
             if not 1 <= len(note) <= REASON_MAX:
                 raise InvariantError(f"the note is 1 to {REASON_MAX} characters")
+        by = self.payload.get("by")
+        if by is not None and (self.kind is not NotificationKind.RETURNED or by not in RETURNERS):
+            raise InvariantError("only a returned unit's notice says who returned it")
         object.__setattr__(self, "payload", MappingProxyType(dict(self.payload)))
 
     @property

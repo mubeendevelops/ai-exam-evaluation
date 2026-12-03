@@ -81,6 +81,7 @@ def test_the_seed_left_one_assigned_notice_per_unit(demo: Demo) -> None:
         "due_date",
         "request_id",
         "note",
+        "returned_by",
         "created_at",
         "read_at",
     }

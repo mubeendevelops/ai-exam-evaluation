@@ -314,6 +314,11 @@ CASES: Mapping[tuple[str, str], Case] = {
         "college", _json(lambda w: {}), as_governor=True
     ),
     ("GET", "/api/v1/units/{unit_id}/frozen-record"): Case("college", as_governor=True),
+    # --- another college's marks and sheets for the Governor's review (P40, D251) -------------
+    ("GET", "/api/v1/units/{unit_id}/marks"): Case("college", as_governor=True),
+    ("GET", "/api/v1/units/{unit_id}/booklets/{booklet_id}/sheets/{version}/pdf"): Case(
+        "college", as_governor=True
+    ),
     ("GET", "/api/v1/questions/{question_id}/deletion"): Case("college"),
     ("GET", "/api/v1/questions/{question_id}/usage"): Case("college"),
     ("DELETE", "/api/v1/questions/{question_id}"): Case("college"),

@@ -245,6 +245,7 @@ def lifecycle(flow: Flow) -> None:
     assert c.post(f"{BASE}/booklets/{w.ids['booklet_id']}/lock", headers=w.a).status_code == 200
     again = flow.submit()
     assert again.status_code == 200 and again.json()["submission"]["return_note"] == ""
+    preview = review_and_send_back(flow)
 
     # Freeze and sign off: the frozen record; then nothing changes.
     if flow.b_governor is not None:  # another college's Governor: not found (D174)
@@ -257,6 +258,9 @@ def lifecycle(flow: Flow) -> None:
     assert frozen.status_code == 200, frozen.text
     assert frozen.json()["state"] == "frozen" and frozen.json()["frozen"]["frozen_by"]["name"]
     record = c.get(f"{BASE}/units/{unit}/frozen-record", headers=flow.governor).json()
+    after = c.get(f"{BASE}/units/{unit}/marks", headers=flow.governor).json()
+    assert after["preview"] is False and after["unit"]["state"] == "frozen"
+    assert after["summary"] == preview["summary"] and after["rows"] == preview["rows"]
     mine = next(b for b in record["booklets"] if b["booklet_id"] == w.ids["booklet_id"])
     assert mine["outcome"] == "approved" and mine["sheets"] and mine["answers"]
     assert all(a["sme_mark"] is not None for a in mine["answers"])
@@ -291,6 +295,78 @@ def lifecycle(flow: Flow) -> None:
     assert c.get(f"{BASE}/units/{unit}", headers=w.a).json()["paper"]["id"] == paper
     gone = c.get(f"{BASE}/booklets/{w.ids['booklet_id']}/review", headers=w.a)
     assert gone.status_code == 410 and "frozen record remain" in gone.json()["detail"]
+
+
+FORBIDDEN_KEYS = {"text", "remarks", "tags", "pages", "image", "image_url", "ocr", "lines"}
+
+
+def _keys(node: Any) -> Iterator[str]:
+    if isinstance(node, dict):
+        for key, value in node.items():
+            yield key
+            yield from _keys(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _keys(item)
+
+
+def review_and_send_back(flow: Flow) -> dict[str, Any]:
+    """P40 (D251, D252): the Governor reviews the submitted unit's marks and sheets (the admin
+    and the SME never, another college's Governor finds nothing), sends it back with a note
+    (the SME is notified and emailed, the admin sees who), cannot freeze it until the SME
+    resubmits, then reviews again. Returns the preview the freeze must match."""
+    c, w, unit = flow.c, flow.w, flow.unit
+    marks_url = f"{BASE}/units/{unit}/marks"
+    marks = c.get(marks_url, headers=flow.governor)
+    assert marks.status_code == 200, marks.text
+    review = marks.json()
+    assert review["preview"] is True and review["unit"]["state"] == "submitted"
+    assert review["summary"]["booklets"] == len(review["rows"]) == review["matching"]
+    assert not FORBIDDEN_KEYS & set(_keys(review)), FORBIDDEN_KEYS & set(_keys(review))
+    row = next(r for r in review["rows"] if r["booklet_id"] == w.ids["booklet_id"])
+    assert row["name"] and row["roll_number"] and row["outcome"] == "approved"
+    assert row["answers"] and all(a["sme_mark"] is not None for a in row["answers"])
+    pdf_url = row["sheets"][-1]["pdf_url"]
+    pdf = c.get(pdf_url, headers=flow.governor)
+    assert pdf.status_code == 200 and pdf.content.startswith(b"%PDF")
+    filtered = c.get(marks_url, params={"q": row["roll_number"]}, headers=flow.governor).json()
+    assert [r["booklet_id"] for r in filtered["rows"]] == [row["booklet_id"]]
+    assert filtered["summary"] == review["summary"]
+    # The admin never sees marks (D167); nor the SME here; another college finds nothing.
+    for headers in (w.a_admin, w.a):
+        assert c.get(marks_url, headers=headers).status_code == 403
+        assert c.get(pdf_url, headers=headers).status_code == 403
+    if flow.b_governor is not None:
+        for r in (
+            c.get(marks_url, headers=flow.b_governor),
+            c.get(pdf_url, headers=flow.b_governor),
+        ):
+            assert r.status_code == 404 and r.json() == {"detail": "Not found."}
+
+    # Send back to the SME (D252): a note is required.
+    back_url = f"{BASE}/units/{unit}/return"
+    assert c.post(back_url, json={"note": " "}, headers=flow.governor).status_code == 422
+    sent = c.post(back_url, json={"note": NOTE}, headers=flow.governor)
+    assert sent.status_code == 200, sent.text
+    assert sent.json()["state"] == "open"
+    mail = flow.mail.sent[-1]
+    assert NOTE in mail.text and "The Governor has returned" in mail.text
+    governor = c.get(f"{BASE}/auth/me", headers=flow.governor).json()["user"]
+    submission = c.get(f"{BASE}/units/{unit}", headers=w.a_admin).json()["submission"]
+    assert submission["returned_by"]["id"] == governor["id"]
+    assert submission["returned_by_role"] == "governor" and submission["return_note"] == NOTE
+    notice = c.get(f"{BASE}/notifications", headers=w.a).json()["items"][0]
+    assert notice["kind"] == "returned" and notice["returned_by"] == "governor"
+    assert notice["note"] == NOTE
+    # Open again: the Governor reads nothing and cannot freeze until the SME resubmits.
+    assert c.get(marks_url, headers=flow.governor).status_code == 404
+    assert c.get(pdf_url, headers=flow.governor).status_code == 404
+    assert c.post(f"{BASE}/units/{unit}/freeze", json={}, headers=flow.governor).status_code == 409
+    again = flow.submit()
+    assert again.status_code == 200, again.text
+    review = c.get(marks_url, headers=flow.governor).json()
+    assert review["preview"] is True
+    return dict(review)
 
 
 def _a_linked_question(flow: Flow) -> str:

@@ -101,7 +101,7 @@ export function sentenceOf(notice: Notice, today: string): string {
     case 'transferred_away':
       return `Unit ${unit} was moved to another SME by your admin.`
     case 'returned':
-      return `Your admin returned unit ${unit}${notice.note ? `: “${notice.note}”` : '.'}`
+      return `${notice.returned_by === 'governor' ? 'The Governor' : 'Your admin'} returned unit ${unit}${notice.note ? `: “${notice.note}”` : '.'}`
     case 'request_done':
       return `Your reassignment request for ${unit} was done: the unit moved to another SME.`
     case 'request_declined':

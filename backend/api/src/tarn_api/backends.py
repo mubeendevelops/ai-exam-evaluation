@@ -68,6 +68,7 @@ from tarn_core.services.search import SearchService
 from tarn_core.services.subjects import SubjectService
 from tarn_core.services.transfers import TransferService
 from tarn_core.services.unit_flow import UnitFlowService
+from tarn_core.services.unit_marks import UnitMarksService
 from tarn_core.services.unit_upload import UnitUploadService
 from tarn_core.services.units import UnitService
 from tarn_core.services.uploads import UploadLimits, UploadService
@@ -236,6 +237,19 @@ class Unit:
             mailer=self.kit.mailer,
             runtime=self.scope.runtime,
             notifications=self.scope.notifications,
+        )
+
+    @property
+    def unit_marks(self) -> UnitMarksService:
+        return UnitMarksService(
+            units=self.scope.units,
+            users=self.scope.users,
+            students=self.scope.students,
+            colleges=self.scope.colleges,
+            booklets=self.scope.booklets,
+            sheets=self.scope.sheets,
+            blobs=self.scope.blobs,
+            flow=self.unit_flow,
         )
 
     @property

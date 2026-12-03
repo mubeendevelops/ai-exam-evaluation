@@ -69,3 +69,97 @@ export function governorSession(extra: Parameters<typeof mockApi>[0] = {}) {
     ...extra,
   })
 }
+
+type UnitMarks = components['schemas']['UnitMarksOut']
+type MarksRow = UnitMarks['rows'][number]
+type WorkUnit = components['schemas']['UnitOut']
+
+export function marksRowOf(over: Partial<MarksRow> = {}): MarksRow {
+  return {
+    booklet_id: 'bk-1',
+    student_id: 'st-1',
+    name: 'Ananya Sharma',
+    roll_number: '1XX21CS001',
+    outcome: 'approved',
+    reason: null,
+    note: '',
+    total: 32,
+    max_marks: 50,
+    percent: 64,
+    sheets: [
+      {
+        version: 1,
+        total: 30,
+        max_marks: 50,
+        issued_at: '2026-11-10T10:00:00Z',
+        pdf_url: '/api/v1/units/unit-1/booklets/bk-1/sheets/1/pdf',
+      },
+      {
+        version: 2,
+        total: 32,
+        max_marks: 50,
+        issued_at: '2026-11-12T10:00:00Z',
+        pdf_url: '/api/v1/units/unit-1/booklets/bk-1/sheets/2/pdf',
+      },
+    ],
+    answers: [
+      {
+        slot_label: '1a',
+        question_code: 'Q-PHY-1',
+        max_marks: 10,
+        ai_mark: 6,
+        sme_mark: 8,
+        counted: true,
+      },
+      {
+        slot_label: '2',
+        question_code: 'Q-PHY-2',
+        max_marks: 10,
+        ai_mark: 7,
+        sme_mark: 7,
+        counted: true,
+      },
+    ],
+    ...over,
+  }
+}
+
+/** A submitted unit's preview: one marked booklet (amended to v2) and one absent. */
+export function unitMarksOf(unit: WorkUnit, over: Partial<UnitMarks> = {}): UnitMarks {
+  return {
+    unit,
+    preview: unit.state === 'submitted',
+    summary: {
+      booklets: 2,
+      marked: 1,
+      unmarked: { absent: 1, unreadable: 0, other: 0 },
+      mean_percent: 64,
+      pass_rate: 100,
+      pass_percent: 40,
+      distribution: [0, 0, 0, 0, 0, 0, 1, 0, 0, 0],
+      answers_compared: 2,
+      answers_changed: 1,
+      changed_share: 50,
+    },
+    rows: [
+      marksRowOf(),
+      marksRowOf({
+        booklet_id: 'bk-2',
+        student_id: 'st-2',
+        name: 'Rahul Verma',
+        roll_number: '1XX21CS002',
+        outcome: 'unmarked',
+        reason: 'other',
+        note: 'Pages torn',
+        total: null,
+        percent: null,
+        sheets: [],
+        answers: [],
+      }),
+    ],
+    matching: 2,
+    offset: 0,
+    limit: 25,
+    ...over,
+  }
+}

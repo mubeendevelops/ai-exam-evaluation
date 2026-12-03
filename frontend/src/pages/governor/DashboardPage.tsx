@@ -101,7 +101,7 @@ function AttentionRow({ item }: { item: AttentionItem }) {
       </div>
       {item.kind === 'submitted' ? (
         <Link
-          to="/governor/units"
+          to={`/governor/units/${item.unit_id}`}
           className="rounded-lg border border-purple-500/40 px-3 py-1.5 text-xs font-semibold text-purple-200 hover:bg-purple-950/40"
           aria-label={`Review ${item.code} for sign-off`}
         >

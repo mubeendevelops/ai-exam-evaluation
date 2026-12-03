@@ -1201,8 +1201,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Return a submitted unit to its SME with a note (admin), until it is frozen
-         * @description The unit is open again; the SME is emailed the note. Audited (without the note).
+         * Return a submitted unit to its SME with a note (the admin, or the Governor's "Send back to SME"), until it is frozen
+         * @description The unit is open again; the SME is notified and emailed the note, and the submission records who returned it. Audited (without the note).
          */
         post: operations["return_unit_api_v1_units__unit_id__return_post"];
         delete?: never;
@@ -1240,6 +1240,43 @@ export interface paths {
         };
         /** The frozen record of a frozen unit (Governor); kept when content is deleted */
         get: operations["frozen_record_api_v1_units__unit_id__frozen_record_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/units/{unit_id}/marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A submitted or frozen unit's marks for the Governor's review (view_marks)
+         * @description A submitted unit: the frozen record it would get if frozen now (`preview`, built by the freeze's own code, nothing saved). A frozen unit: its frozen record. An open unit is not found. The summary covers every booklet; `q` matches a roll number from its start or a name anywhere in it; `outcome` keeps approved or unmarked booklets; rows by roll number, 25 a page. Never page images, OCR or answer text, remarks or tags.
+         */
+        get: operations["unit_marks_api_v1_units__unit_id__marks_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/units/{unit_id}/booklets/{booklet_id}/sheets/{version}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One result sheet PDF of a submitted or frozen unit's booklet (view_marks) */
+        get: operations["unit_sheet_pdf_api_v1_units__unit_id__booklets__booklet_id__sheets__version__pdf_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3445,6 +3482,88 @@ export interface components {
             /** Marked */
             marked: number;
         };
+        /** MarksAnswerOut */
+        MarksAnswerOut: {
+            /** Slot Label */
+            slot_label: string;
+            /** Question Code */
+            question_code: string;
+            /** Max Marks */
+            max_marks: number;
+            /** Ai Mark */
+            ai_mark: number | null;
+            /**
+             * Sme Mark
+             * @description None when the answer was not approved.
+             */
+            sme_mark: number | null;
+            /**
+             * Counted
+             * @description Counted on the last result sheet (best N, OR).
+             */
+            counted: boolean;
+        };
+        /**
+         * MarksRowOut
+         * @description One student's booklet: never page images, OCR or answer text, remarks or tags.
+         */
+        MarksRowOut: {
+            /**
+             * Booklet Id
+             * Format: uuid
+             */
+            booklet_id: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Name */
+            name: string;
+            /** Roll Number */
+            roll_number: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "approved" | "unmarked";
+            /** Reason */
+            reason: ("absent" | "unreadable" | "other") | null;
+            /**
+             * Note
+             * @description The SME's note on an unmarked booklet.
+             */
+            note: string;
+            /** Total */
+            total: number | null;
+            /** Max Marks */
+            max_marks: number;
+            /** Percent */
+            percent: number | null;
+            /** Sheets */
+            sheets: components["schemas"]["MarksSheetOut"][];
+            /** Answers */
+            answers: components["schemas"]["MarksAnswerOut"][];
+        };
+        /** MarksSheetOut */
+        MarksSheetOut: {
+            /** Version */
+            version: number;
+            /** Total */
+            total: number;
+            /** Max Marks */
+            max_marks: number;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /**
+             * Pdf Url
+             * @description Download for `view_marks`; None without a PDF.
+             */
+            pdf_url: string | null;
+        };
         /** MeOut */
         MeOut: {
             user: components["schemas"]["UserOut"];
@@ -3556,6 +3675,11 @@ export interface components {
             request_id?: string | null;
             /** Note */
             note?: string | null;
+            /**
+             * Returned By
+             * @description On a returned notice: who sent the unit back (P40).
+             */
+            returned_by?: ("admin" | "governor") | null;
             /**
              * Created At
              * Format: date-time
@@ -5406,6 +5530,75 @@ export interface components {
              */
             due_date: string;
         };
+        /** UnitMarksOut */
+        UnitMarksOut: {
+            unit: components["schemas"]["UnitOut"];
+            /**
+             * Preview
+             * @description True for a submitted unit: the frozen record it would get if frozen now, built by the freeze's own code (nothing saved).
+             */
+            preview: boolean;
+            /** @description Over every booklet, whatever the filter. */
+            summary: components["schemas"]["UnitMarksSummaryOut"];
+            /** Rows */
+            rows: components["schemas"]["MarksRowOut"][];
+            /**
+             * Matching
+             * @description Rows that match the filter.
+             */
+            matching: number;
+            /** Offset */
+            offset: number;
+            /** Limit */
+            limit: number;
+        };
+        /** UnitMarksSummaryOut */
+        UnitMarksSummaryOut: {
+            /** Booklets */
+            booklets: number;
+            /**
+             * Marked
+             * @description Approved booklets with marks to give.
+             */
+            marked: number;
+            /** @description Booklets not marked, by reason. */
+            unmarked: components["schemas"]["UnmarkedCountsOut"];
+            /**
+             * Mean Percent
+             * @description Mean of the marked booklets' percentages, one decimal.
+             */
+            mean_percent: number | null;
+            /**
+             * Pass Rate
+             * @description Share of marked booklets at or above the pass percentage, one decimal.
+             */
+            pass_rate: number | null;
+            /**
+             * Pass Percent
+             * @description The college's pass percentage (D250).
+             */
+            pass_percent: number;
+            /**
+             * Distribution
+             * @description Marked booklets per 10-point band: 0-10 %, 10-20 %, ... 90-100 %.
+             */
+            distribution: number[];
+            /**
+             * Answers Compared
+             * @description Approved answers that had an AI mark.
+             */
+            answers_compared: number;
+            /**
+             * Answers Changed
+             * @description Those whose SME mark differs from the AI's.
+             */
+            answers_changed: number;
+            /**
+             * Changed Share
+             * @description answers_changed as a percent of answers_compared, one decimal.
+             */
+            changed_share: number | null;
+        };
         /** UnitOut */
         UnitOut: {
             /**
@@ -5595,8 +5788,13 @@ export interface components {
             returned_at: string | null;
             returned_by: components["schemas"]["UnitOwnerOut"] | null;
             /**
+             * Returned By Role
+             * @description Who sent the unit back: the admin or the Governor (D252).
+             */
+            returned_by_role?: ("admin" | "governor") | null;
+            /**
              * Return Note
-             * @description The admin's note when the unit was returned.
+             * @description The note of the admin or the Governor when the unit was returned.
              */
             return_note: string;
         };
@@ -5613,6 +5811,15 @@ export interface components {
             refused: number;
             /** Not Queued */
             not_queued: number;
+        };
+        /** UnmarkedCountsOut */
+        UnmarkedCountsOut: {
+            /** Absent */
+            absent: number;
+            /** Unreadable */
+            unreadable: number;
+            /** Other */
+            other: number;
         };
         /** UnmarkedIn */
         UnmarkedIn: {
@@ -10303,6 +10510,130 @@ export interface operations {
                 };
             };
             /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unit_marks_api_v1_units__unit_id__marks_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                outcome?: ("approved" | "unmarked") | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                unit_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnitMarksOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    unit_sheet_pdf_api_v1_units__unit_id__booklets__booklet_id__sheets__version__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit_id: string;
+                booklet_id: string;
+                version: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                    "application/pdf": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not a submitted or frozen unit's sheet. */
             404: {
                 headers: {
                     [name: string]: unknown;

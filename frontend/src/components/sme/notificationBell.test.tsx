@@ -166,3 +166,22 @@ describe('notice sentences', () => {
     )
   })
 })
+
+describe('who returned a unit (P40, D252)', () => {
+  it('says the Governor when the Governor sent it back', () => {
+    const notice = {
+      id: 'n-9',
+      kind: 'returned' as const,
+      unit_id: 'unit-2',
+      unit_code: 'U-0002',
+      note: 'Q3 again',
+      returned_by: 'governor' as const,
+      created_at: '2026-11-01T10:00:00Z',
+      read_at: null,
+    }
+    expect(sentenceOf(notice, '2026-11-01')).toBe('The Governor returned unit U-0002: “Q3 again”')
+    expect(sentenceOf({ ...notice, returned_by: 'admin' }, '2026-11-01')).toBe(
+      'Your admin returned unit U-0002: “Q3 again”',
+    )
+  })
+})

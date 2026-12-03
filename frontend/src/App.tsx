@@ -14,8 +14,9 @@ import UnitDetailPage from './pages/admin/UnitDetailPage'
 import UnitsPage from './pages/admin/UnitsPage'
 import EvaluatePage from './pages/EvaluatePage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
-import GovernorPage from './pages/GovernorPage'
 import GovernorDashboardPage from './pages/governor/DashboardPage'
+import SignOffPage from './pages/governor/SignOffPage'
+import UnitReviewPage from './pages/governor/UnitReviewPage'
 import GovernorProfilePage from './pages/governor/ProfilePage'
 import {
   AnalyticsPage,
@@ -100,11 +101,12 @@ export default function App() {
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Route>
           </Route>
-          {/* The Governor portal (Stage H, P39, D247); Sign-off is P28's page until P40. */}
+          {/* The Governor portal (Stage H, P39, D247); Sign-off and the unit review since P40. */}
           <Route element={<RequireCapability capability="view_marks" />}>
             <Route path="governor">
               <Route index element={<GovernorDashboardPage />} />
-              <Route path="units" element={<GovernorPage />} />
+              <Route path="units" element={<SignOffPage />} />
+              <Route path="units/:unitId" element={<UnitReviewPage />} />
               <Route path="analytics" element={<AnalyticsPage />} />
               <Route path="workload" element={<WorkloadPage />} />
               <Route path="audit" element={<AuditPage />} />

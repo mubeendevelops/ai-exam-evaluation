@@ -339,6 +339,10 @@ class FrozenUnit:
         if self.frozen_at.tzinfo is None:
             raise InvariantError("frozen_at must be timezone-aware")
 
+    def booklet(self, booklet_id: BookletId) -> FrozenBooklet | None:
+        """One booklet of the record; None when it is not in it."""
+        return next((b for b in self.booklets if b.booklet_id == booklet_id), None)
+
     def paper(self, paper_id: BlueprintId, version: int | None = None) -> Mapping[str, JsonValue]:
         """The snapshot of one paper version (the newest frozen one when ``version`` is
         None)."""

@@ -1,7 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { governorSession, governorSummaryOf } from '../../test/governorFixtures'
+import { unitOf } from '../../test/adminFixtures'
+import { governorSession, governorSummaryOf, unitMarksOf } from '../../test/governorFixtures'
 import { renderApp } from '../../test/render'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -33,8 +34,12 @@ describe('Governor dashboard (P39, D261)', () => {
     expect(screen.getByText(/submitted units are not counted until you freeze/)).toBeVisible()
   })
 
-  it('lists submitted units oldest first, then overdue ones, and opens Sign-off', async () => {
-    governorSession()
+  it('lists submitted units oldest first, then overdue ones, and opens the review', async () => {
+    governorSession({
+      'GET /api/v1/units/unit-1/marks': {
+        json: unitMarksOf(unitOf({ state: 'submitted', version: 3 })),
+      },
+    })
     const user = userEvent.setup()
     renderApp('/governor')
     const panel = await screen.findByRole('region', { name: 'Needs your attention' })
@@ -51,7 +56,7 @@ describe('Governor dashboard (P39, D261)', () => {
     expect(overdue).toHaveTextContent('Meera Iyer · due 1 Nov 2026')
     expect(within(overdue).getByText('Overdue')).toBeVisible()
     await user.click(within(rows[0] as HTMLElement).getByRole('link', { name: /Review U-0001/ }))
-    expect(await screen.findByRole('heading', { name: /Governor portal/ })).toBeVisible()
+    expect(await screen.findByRole('heading', { name: /U-0001 · PHY-2026-MID/ })).toBeVisible()
   })
 
   it('reads well with nothing frozen and nothing waiting', async () => {

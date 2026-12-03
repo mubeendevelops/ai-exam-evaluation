@@ -6215,8 +6215,8 @@
         "tags": [
           "units"
         ],
-        "summary": "Return a submitted unit to its SME with a note (admin), until it is frozen",
-        "description": "The unit is open again; the SME is emailed the note. Audited (without the note).",
+        "summary": "Return a submitted unit to its SME with a note (the admin, or the Governor's \"Send back to SME\"), until it is frozen",
+        "description": "The unit is open again; the SME is notified and emailed the note, and the submission records who returned it. Audited (without the note).",
         "operationId": "return_unit_api_v1_units__unit_id__return_post",
         "security": [
           {
@@ -6472,6 +6472,235 @@
               }
             },
             "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/units/{unit_id}/marks": {
+      "get": {
+        "tags": [
+          "units"
+        ],
+        "summary": "A submitted or frozen unit's marks for the Governor's review (view_marks)",
+        "description": "A submitted unit: the frozen record it would get if frozen now (`preview`, built by the freeze's own code, nothing saved). A frozen unit: its frozen record. An open unit is not found. The summary covers every booklet; `q` matches a roll number from its start or a name anywhere in it; `outcome` keeps approved or unmarked booklets; rows by roll number, 25 a page. Never page images, OCR or answer text, remarks or tags.",
+        "operationId": "unit_marks_api_v1_units__unit_id__marks_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "unit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Unit Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "approved",
+                    "unmarked"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Outcome"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 25,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitMarksOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/units/{unit_id}/booklets/{booklet_id}/sheets/{version}/pdf": {
+      "get": {
+        "tags": [
+          "units"
+        ],
+        "summary": "One result sheet PDF of a submitted or frozen unit's booklet (view_marks)",
+        "operationId": "unit_sheet_pdf_api_v1_units__unit_id__booklets__booklet_id__sheets__version__pdf_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "unit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Unit Id"
+            }
+          },
+          {
+            "name": "booklet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booklet Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "application/pdf": {}
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not a submitted or frozen unit's sheet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -13720,6 +13949,210 @@
         ],
         "title": "MarkedReadOut"
       },
+      "MarksAnswerOut": {
+        "properties": {
+          "slot_label": {
+            "type": "string",
+            "title": "Slot Label"
+          },
+          "question_code": {
+            "type": "string",
+            "title": "Question Code"
+          },
+          "max_marks": {
+            "type": "number",
+            "title": "Max Marks"
+          },
+          "ai_mark": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Mark"
+          },
+          "sme_mark": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sme Mark",
+            "description": "None when the answer was not approved."
+          },
+          "counted": {
+            "type": "boolean",
+            "title": "Counted",
+            "description": "Counted on the last result sheet (best N, OR)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot_label",
+          "question_code",
+          "max_marks",
+          "ai_mark",
+          "sme_mark",
+          "counted"
+        ],
+        "title": "MarksAnswerOut"
+      },
+      "MarksRowOut": {
+        "properties": {
+          "booklet_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booklet Id"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Student Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "roll_number": {
+            "type": "string",
+            "title": "Roll Number"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "unmarked"
+            ],
+            "title": "Outcome"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "absent",
+                  "unreadable",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "The SME's note on an unmarked booklet."
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "max_marks": {
+            "type": "number",
+            "title": "Max Marks"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/MarksSheetOut"
+            },
+            "type": "array",
+            "title": "Sheets"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/MarksAnswerOut"
+            },
+            "type": "array",
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "booklet_id",
+          "student_id",
+          "name",
+          "roll_number",
+          "outcome",
+          "reason",
+          "note",
+          "total",
+          "max_marks",
+          "percent",
+          "sheets",
+          "answers"
+        ],
+        "title": "MarksRowOut",
+        "description": "One student's booklet: never page images, OCR or answer text, remarks or tags."
+      },
+      "MarksSheetOut": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "max_marks": {
+            "type": "number",
+            "title": "Max Marks"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "pdf_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Url",
+            "description": "Download for `view_marks`; None without a PDF."
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "total",
+          "max_marks",
+          "issued_at",
+          "pdf_url"
+        ],
+        "title": "MarksSheetOut"
+      },
       "MeOut": {
         "properties": {
           "user": {
@@ -13960,6 +14393,22 @@
               }
             ],
             "title": "Note"
+          },
+          "returned_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "admin",
+                  "governor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned By",
+            "description": "On a returned notice: who sent the unit back (P40)."
           },
           "created_at": {
             "type": "string",
@@ -18128,6 +18577,143 @@
         ],
         "title": "UnitIn"
       },
+      "UnitMarksOut": {
+        "properties": {
+          "unit": {
+            "$ref": "#/components/schemas/UnitOut"
+          },
+          "preview": {
+            "type": "boolean",
+            "title": "Preview",
+            "description": "True for a submitted unit: the frozen record it would get if frozen now, built by the freeze's own code (nothing saved)."
+          },
+          "summary": {
+            "$ref": "#/components/schemas/UnitMarksSummaryOut",
+            "description": "Over every booklet, whatever the filter."
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MarksRowOut"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "matching": {
+            "type": "integer",
+            "title": "Matching",
+            "description": "Rows that match the filter."
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unit",
+          "preview",
+          "summary",
+          "rows",
+          "matching",
+          "offset",
+          "limit"
+        ],
+        "title": "UnitMarksOut"
+      },
+      "UnitMarksSummaryOut": {
+        "properties": {
+          "booklets": {
+            "type": "integer",
+            "title": "Booklets"
+          },
+          "marked": {
+            "type": "integer",
+            "title": "Marked",
+            "description": "Approved booklets with marks to give."
+          },
+          "unmarked": {
+            "$ref": "#/components/schemas/UnmarkedCountsOut",
+            "description": "Booklets not marked, by reason."
+          },
+          "mean_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Percent",
+            "description": "Mean of the marked booklets' percentages, one decimal."
+          },
+          "pass_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Rate",
+            "description": "Share of marked booklets at or above the pass percentage, one decimal."
+          },
+          "pass_percent": {
+            "type": "integer",
+            "title": "Pass Percent",
+            "description": "The college's pass percentage (D250)."
+          },
+          "distribution": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Distribution",
+            "description": "Marked booklets per 10-point band: 0-10 %, 10-20 %, ... 90-100 %."
+          },
+          "answers_compared": {
+            "type": "integer",
+            "title": "Answers Compared",
+            "description": "Approved answers that had an AI mark."
+          },
+          "answers_changed": {
+            "type": "integer",
+            "title": "Answers Changed",
+            "description": "Those whose SME mark differs from the AI's."
+          },
+          "changed_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed Share",
+            "description": "answers_changed as a percent of answers_compared, one decimal."
+          }
+        },
+        "type": "object",
+        "required": [
+          "booklets",
+          "marked",
+          "unmarked",
+          "mean_percent",
+          "pass_rate",
+          "pass_percent",
+          "distribution",
+          "answers_compared",
+          "answers_changed",
+          "changed_share"
+        ],
+        "title": "UnitMarksSummaryOut"
+      },
       "UnitOut": {
         "properties": {
           "id": {
@@ -18539,10 +19125,26 @@
               }
             ]
           },
+          "returned_by_role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "admin",
+                  "governor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned By Role",
+            "description": "Who sent the unit back: the admin or the Governor (D252)."
+          },
           "return_note": {
             "type": "string",
             "title": "Return Note",
-            "description": "The admin's note when the unit was returned."
+            "description": "The note of the admin or the Governor when the unit was returned."
           }
         },
         "type": "object",
@@ -18588,6 +19190,29 @@
           "not_queued"
         ],
         "title": "UnitUploadOut"
+      },
+      "UnmarkedCountsOut": {
+        "properties": {
+          "absent": {
+            "type": "integer",
+            "title": "Absent"
+          },
+          "unreadable": {
+            "type": "integer",
+            "title": "Unreadable"
+          },
+          "other": {
+            "type": "integer",
+            "title": "Other"
+          }
+        },
+        "type": "object",
+        "required": [
+          "absent",
+          "unreadable",
+          "other"
+        ],
+        "title": "UnmarkedCountsOut"
       },
       "UnmarkedIn": {
         "properties": {

@@ -868,7 +868,12 @@ class UnitSubmissionOut(BaseModel):
     unmarked: list[UnmarkedOut] = Field(description="Booklets not marked, with the reason.")
     returned_at: datetime | None
     returned_by: UnitOwnerOut | None
-    return_note: str = Field(description="The admin's note when the unit was returned.")
+    returned_by_role: Literal["admin", "governor"] | None = Field(
+        default=None, description="Who sent the unit back: the admin or the Governor (D252)."
+    )
+    return_note: str = Field(
+        description="The note of the admin or the Governor when the unit was returned."
+    )
 
 
 class UnitFrozenOut(BaseModel):
@@ -1007,6 +1012,83 @@ class FrozenRecordOut(BaseModel):
     frozen_at: datetime
     papers: list[FrozenPaperOut]
     booklets: list[FrozenBookletOut]
+
+
+MarksOutcomeName = Literal["approved", "unmarked"]
+
+
+class UnmarkedCountsOut(BaseModel):
+    absent: int
+    unreadable: int
+    other: int
+
+
+class UnitMarksSummaryOut(BaseModel):
+    booklets: int
+    marked: int = Field(description="Approved booklets with marks to give.")
+    unmarked: UnmarkedCountsOut = Field(description="Booklets not marked, by reason.")
+    mean_percent: float | None = Field(
+        description="Mean of the marked booklets' percentages, one decimal."
+    )
+    pass_rate: float | None = Field(
+        description="Share of marked booklets at or above the pass percentage, one decimal."
+    )
+    pass_percent: int = Field(description="The college's pass percentage (D250).")
+    distribution: list[int] = Field(
+        description="Marked booklets per 10-point band: 0-10 %, 10-20 %, ... 90-100 %."
+    )
+    answers_compared: int = Field(description="Approved answers that had an AI mark.")
+    answers_changed: int = Field(description="Those whose SME mark differs from the AI's.")
+    changed_share: float | None = Field(
+        description="answers_changed as a percent of answers_compared, one decimal."
+    )
+
+
+class MarksSheetOut(BaseModel):
+    version: int
+    total: float
+    max_marks: float
+    issued_at: datetime
+    pdf_url: str | None = Field(description="Download for `view_marks`; None without a PDF.")
+
+
+class MarksAnswerOut(BaseModel):
+    slot_label: str
+    question_code: str
+    max_marks: float
+    ai_mark: float | None
+    sme_mark: float | None = Field(description="None when the answer was not approved.")
+    counted: bool = Field(description="Counted on the last result sheet (best N, OR).")
+
+
+class MarksRowOut(BaseModel):
+    """One student's booklet: never page images, OCR or answer text, remarks or tags."""
+
+    booklet_id: UUID
+    student_id: UUID
+    name: str
+    roll_number: str
+    outcome: MarksOutcomeName
+    reason: UnmarkedReasonName | None
+    note: str = Field(description="The SME's note on an unmarked booklet.")
+    total: float | None
+    max_marks: float
+    percent: float | None
+    sheets: list[MarksSheetOut]
+    answers: list[MarksAnswerOut]
+
+
+class UnitMarksOut(BaseModel):
+    unit: UnitOut
+    preview: bool = Field(
+        description="True for a submitted unit: the frozen record it would get if frozen now, "
+        "built by the freeze's own code (nothing saved)."
+    )
+    summary: UnitMarksSummaryOut = Field(description="Over every booklet, whatever the filter.")
+    rows: list[MarksRowOut]
+    matching: int = Field(description="Rows that match the filter.")
+    offset: int
+    limit: int
 
 
 class DeletionCheckOut(BaseModel):
@@ -1708,6 +1790,9 @@ class NotificationOut(BaseModel):
     due_date: date | None = None
     request_id: UUID | None = None
     note: str | None = None
+    returned_by: Literal["admin", "governor"] | None = Field(
+        default=None, description="On a returned notice: who sent the unit back (P40)."
+    )
     created_at: datetime
     read_at: datetime | None
 
