@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
 
+from tarn_core.domain.analytics import DEFAULT_PASS_PERCENT, check_pass_percent
 from tarn_core.domain.common import check_text
 from tarn_core.errors import InvariantError
 from tarn_core.ids import CollegeId, StudentId, SubjectId, UserId
@@ -18,10 +19,14 @@ class College:
     llm_scoring: bool = False
     """Feature flag (P19): answer text may go to the LLM scorer for a second opinion. Off by
     default; a Tarn operator turns it on (``tarn tenants llm``) because the text leaves Tarn."""
+    pass_percent: int = DEFAULT_PASS_PERCENT
+    """The Governor's college-wide pass percentage, 1-100 (D250): applied when figures are
+    read, it changes no mark."""
 
     def __post_init__(self) -> None:
         check_text("college name", self.name)
         check_text("college code", self.code)
+        check_pass_percent(self.pass_percent)
 
 
 class Role(StrEnum):

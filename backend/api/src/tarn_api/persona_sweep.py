@@ -105,11 +105,13 @@ ACCESS: Mapping[tuple[str, str], Access] = {
     # --- the SME's own figures (P31, D216) ------------------------------------------------------
     ("GET", "/api/v1/me/assignments/summary"): _needs(C.VIEW_OWN_WORK),
     ("GET", "/api/v1/me/reports"): _needs(C.VIEW_OWN_WORK),
-    # --- the SME's notifications and search (P37, D227, D228) ----------------------------------
-    ("GET", "/api/v1/notifications"): _needs(C.VIEW_OWN_WORK),
-    ("GET", "/api/v1/notifications/unread-count"): _needs(C.VIEW_OWN_WORK),
-    ("POST", "/api/v1/notifications/read-all"): _needs(C.VIEW_OWN_WORK),
-    ("POST", "/api/v1/notifications/{notification_id}/read"): _needs(C.VIEW_OWN_WORK),
+    # --- the Governor's dashboard: figures from frozen records (P39, D248-D250) ----------------
+    ("GET", "/api/v1/governor/summary"): _needs(C.VIEW_MARKS),
+    # --- notifications: every persona's bell (P37, P39, D248); the SME's search (D228) ---------
+    ("GET", "/api/v1/notifications"): _needs(C.RECEIVE_NOTICES),
+    ("GET", "/api/v1/notifications/unread-count"): _needs(C.RECEIVE_NOTICES),
+    ("POST", "/api/v1/notifications/read-all"): _needs(C.RECEIVE_NOTICES),
+    ("POST", "/api/v1/notifications/{notification_id}/read"): _needs(C.RECEIVE_NOTICES),
     ("GET", "/api/v1/search"): _needs(C.VIEW_OWN_WORK),
     # --- progress: admin and SME, no marks for the admin (D167) -------------------------------
     ("GET", "/api/v1/booklets"): _PROGRESS,

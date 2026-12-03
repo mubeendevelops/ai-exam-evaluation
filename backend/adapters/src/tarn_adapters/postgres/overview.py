@@ -29,6 +29,8 @@ from tarn_core.domain.booklet import APPROVED_STATUSES
 from tarn_core.domain.overview import (
     FEED_ACTIONS,
     ActivityItem,
+    AttentionKind,
+    AttentionUnit,
     QueueDepth,
     SmeCounts,
     SmeProgress,
@@ -448,3 +450,56 @@ class PgOverviewRepository:
             open_units=units.open_units,
             booklets_pending=work.pending,
         )
+
+    def attention(self, college_id: CollegeId, today: date, limit: int) -> Sequence[AttentionUnit]:
+        n, us = m.units, m.unit_submissions
+        latest = (
+            select(us.c.unit_id, func.max(us.c.submitted_at).label("submitted_at"))
+            .where(us.c.college_id == college_id)
+            .group_by(us.c.unit_id)
+            .subquery("latest")
+        )
+        columns = (
+            n.c.id,
+            n.c.code,
+            n.c.year,
+            n.c.paper_id,
+            n.c.subject_id,
+            n.c.owner_id,
+            n.c.due_date,
+        )
+        submitted = self._conn.execute(
+            select(*columns, latest.c.submitted_at)
+            .select_from(n.outerjoin(latest, latest.c.unit_id == n.c.id))
+            .where(n.c.college_id == college_id, n.c.state == UnitState.SUBMITTED.value)
+            .order_by(latest.c.submitted_at.asc().nulls_last(), n.c.code.collate("C"))
+            .limit(limit)
+        )
+        overdue = self._conn.execute(
+            select(*columns)
+            .where(
+                n.c.college_id == college_id,
+                n.c.state == UnitState.OPEN.value,
+                n.c.due_date < today,
+            )
+            .order_by(n.c.due_date, n.c.code.collate("C"))
+            .limit(limit)
+        )
+
+        def item(r: Any, kind: AttentionKind, submitted_at: Any) -> AttentionUnit:
+            return AttentionUnit(
+                kind=kind,
+                unit_id=UnitId(r.id),
+                code=r.code,
+                year=r.year,
+                paper_id=BlueprintId(r.paper_id),
+                subject_id=SubjectId(r.subject_id),
+                owner_id=UserId(r.owner_id),
+                due_date=r.due_date,
+                submitted_at=submitted_at,
+            )
+
+        return [
+            *(item(r, AttentionKind.SUBMITTED, r.submitted_at) for r in submitted),
+            *(item(r, AttentionKind.OVERDUE, None) for r in overdue),
+        ]

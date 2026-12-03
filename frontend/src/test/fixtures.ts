@@ -24,6 +24,7 @@ export const CAPABILITIES: Record<User['role'], Me['capabilities']> = {
     'manage_smes',
     'manage_students',
     'manage_subjects',
+    'receive_notices',
     'return_units',
     'upload_booklets',
     'view_overview',
@@ -32,12 +33,13 @@ export const CAPABILITIES: Record<User['role'], Me['capabilities']> = {
   sme: [
     'author_content',
     'evaluate',
+    'receive_notices',
     'request_reassignment',
     'submit_units',
     'view_own_work',
     'view_progress',
   ],
-  governor: ['freeze_units'],
+  governor: ['freeze_units', 'receive_notices', 'return_units', 'view_marks'],
 }
 
 export function meOf(overrides: Partial<User> = {}, left = 10): Me {

@@ -125,9 +125,13 @@ def test_paging_and_personas(demo: Demo) -> None:
     for bad in ({"limit": 0}, {"limit": 51}, {"offset": -1}):
         r = demo.client.get(NOTICES, headers=demo.suresh, params=bad)
         assert r.status_code == 422
-    for path in (NOTICES, f"{NOTICES}/unread-count"):
-        assert demo.client.get(path, headers=demo.admin).status_code == 403
-    assert demo.client.post(f"{NOTICES}/read-all", headers=demo.admin).status_code == 403
+    # Since P39 the admin has a bell too (``receive_notices``, D248); it holds none of the
+    # SMEs' notices (the admin's kinds come in P43, D256).
+    assert demo.get(NOTICES, demo.admin)["items"] == []
+    assert demo.get(f"{NOTICES}/unread-count", demo.admin) == {"unread": 0}
+    assert demo.client.post(f"{NOTICES}/read-all", headers=demo.admin).json() == {"marked": 0}
+    admin_reads = demo.client.post(f"{NOTICES}/{whole['items'][0]['id']}/read", headers=demo.admin)
+    assert admin_reads.status_code == 404
     # Another college's SME sees their own notices only.
     ravi = demo.get(NOTICES, demo.ravi)
     assert not {n["id"] for n in ravi["items"]} & {n["id"] for n in whole["items"]}

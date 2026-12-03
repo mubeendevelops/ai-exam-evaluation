@@ -247,6 +247,8 @@ CASES: Mapping[tuple[str, str], Case] = {
     ("GET", "/api/v1/overview"): Case("own"),
     ("GET", "/api/v1/overview/progress"): Case("own"),
     ("GET", "/api/v1/overview/system"): Case("own"),
+    # The Governor's figures count only the caller's college (P39; ``test_api_governor``).
+    ("GET", "/api/v1/governor/summary"): Case("own"),
     # The SME's own figures: their own units in their own college (P31; ``test_api_assignments``).
     ("GET", "/api/v1/me/assignments/summary"): Case("own"),
     # Likewise My Reports (P36; ``test_api_reports``).

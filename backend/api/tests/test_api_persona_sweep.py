@@ -70,7 +70,28 @@ def test_the_sweep_table_is_the_core_capability_table() -> None:
     used = {c for access in ACCESS.values() if isinstance(access, frozenset) for c in access}
     assert used == set(Capability)
     assert set(CAPABILITIES) == set(Role)
-    assert CAPABILITIES[Role.GOVERNOR] == frozenset({Capability.FREEZE_UNITS})  # P28
+    assert CAPABILITIES[Role.GOVERNOR] == frozenset(  # P28, P39 (D248)
+        {
+            Capability.FREEZE_UNITS,
+            Capability.RETURN_UNITS,
+            Capability.VIEW_MARKS,
+            Capability.RECEIVE_NOTICES,
+        }
+    )
+
+
+def test_only_the_governor_opens_a_marks_route() -> None:
+    """D167, D248: every route guarded by ``view_marks`` is the Governor's alone (the admin and
+    the SME are refused). Mutation-checked in P39: giving the admin ``view_marks`` fails this
+    test and ``test_the_admin_never_sees_marks``."""
+    marks = [
+        op for op, a in ACCESS.items() if isinstance(a, frozenset) and Capability.VIEW_MARKS in a
+    ]
+    assert ("GET", "/api/v1/governor/summary") in marks
+    for op in marks:
+        access = ACCESS[op]
+        assert isinstance(access, frozenset)
+        assert {r for r in Role if access & CAPABILITIES[r]} == {Role.GOVERNOR}, op
 
 
 def test_the_admin_is_refused_every_marks_text_review_and_sheet_route() -> None:
@@ -146,7 +167,8 @@ def test_the_stage_g_operations_are_swept(
     """Each is published, needs a capability (none is public or merely signed-in), is called
     by every persona in ``checked()`` and is classified by the cross-college sweep too. The
     SME's own views (``view_own_work``) are refused to the admin and the Governor; the
-    content routes to the admin; the profile edit to the SME and the Governor."""
+    content routes to the admin; the profile edit to the SME and the Governor. Since P39 the
+    bell is every persona's (``receive_notices``, D248)."""
     from tarn_api.tenancy_sweep import CASES
 
     world, _ = sweep
@@ -157,5 +179,10 @@ def test_the_stage_g_operations_are_swept(
         access = ACCESS[op]
         assert isinstance(access, frozenset), op
         allowed = {r for r in Role if access & CAPABILITIES[r]}
-        expected = {Role.ADMIN} if op[0] == "PUT" else {Role.SME}
+        if op[0] == "PUT":
+            expected = {Role.ADMIN}
+        elif "/notifications" in op[1]:
+            expected = set(Role)
+        else:
+            expected = {Role.SME}
         assert allowed == expected, (op, allowed)

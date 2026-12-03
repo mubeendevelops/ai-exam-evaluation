@@ -16,6 +16,7 @@ from sqlalchemy import (
     Integer,
     MetaData,
     Numeric,
+    SmallInteger,
     Table,
     Text,
     Uuid,
@@ -85,6 +86,7 @@ colleges = Table(
     _text("name"),
     _text("code"),
     Column("llm_scoring", Boolean(), nullable=False, server_default="false"),
+    Column("pass_percent", SmallInteger(), nullable=False, server_default="40"),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
 )
 

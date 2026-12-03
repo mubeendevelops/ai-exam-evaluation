@@ -848,7 +848,13 @@ class PgCollegeRepository:
     def get(self, college_id: CollegeId) -> College:
         row = self._conn.execute(select(m.colleges).where(m.colleges.c.id == college_id)).first()
         r = _one(row, f"college {college_id}")
-        return College(id=CollegeId(r.id), name=r.name, code=r.code, llm_scoring=r.llm_scoring)
+        return College(
+            id=CollegeId(r.id),
+            name=r.name,
+            code=r.code,
+            llm_scoring=r.llm_scoring,
+            pass_percent=r.pass_percent,
+        )
 
     def names(self, college_ids: Sequence[CollegeId]) -> Mapping[CollegeId, str]:
         if not college_ids:
@@ -868,6 +874,7 @@ class PgCollegeRepository:
                     "name": college.name,
                     "code": college.code,
                     "llm_scoring": college.llm_scoring,
+                    "pass_percent": college.pass_percent,
                 },
             )
             _upsert(

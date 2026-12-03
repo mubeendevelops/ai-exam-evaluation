@@ -29,6 +29,7 @@ from tarn_core.ports.identity import IdentityStore
 from tarn_core.ports.jobs import JobQueue
 from tarn_core.ports.rendering import PaperRenderer, SheetRenderer
 from tarn_core.ports.repositories import (
+    AnalyticsRepository,
     BookletRepository,
     CollegeRepository,
     ContentRepository,
@@ -54,6 +55,7 @@ from tarn_core.services.diagrams.jobs import QueuedRescore
 from tarn_core.services.diagrams.service import ReferenceDiagrams
 from tarn_core.services.entitlements import EntitlementService
 from tarn_core.services.evaluated import EvaluatedBooklets
+from tarn_core.services.governor import GovernorService
 from tarn_core.services.notifications import NotificationService
 from tarn_core.services.overview import OverviewService
 from tarn_core.services.paper_sheet import PaperSheets
@@ -107,6 +109,9 @@ class CollegeScope(Protocol):
 
     @property
     def overview(self) -> OverviewRepository: ...
+
+    @property
+    def analytics(self) -> AnalyticsRepository: ...
 
     @property
     def booklets(self) -> BookletRepository: ...
@@ -205,6 +210,17 @@ class Unit:
             users=self.scope.users,
             content=self.scope.content,
             blobs=self.scope.blobs,
+            runtime=self.scope.runtime,
+        )
+
+    @property
+    def governor(self) -> GovernorService:
+        return GovernorService(
+            overview=self.scope.overview,
+            analytics=self.scope.analytics,
+            colleges=self.scope.colleges,
+            users=self.scope.users,
+            content=self.scope.content,
             runtime=self.scope.runtime,
         )
 

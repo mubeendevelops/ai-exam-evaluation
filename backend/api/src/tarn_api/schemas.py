@@ -101,6 +101,8 @@ CapabilityName = Literal[
     "view_overview",
     "view_progress",
     "view_own_work",
+    "receive_notices",
+    "view_marks",
     "author_content",
     "evaluate",
 ]
@@ -1766,3 +1768,46 @@ class SearchOut(BaseModel):
     papers: list[BlueprintHitOut]
     schemas: list[BlueprintHitOut]
     questions: list[QuestionHitOut]
+
+
+# --- the Governor's dashboard (P39, D247-D250, D261) --------------------------------------------
+
+
+class AttentionOut(BaseModel):
+    kind: Literal["submitted", "overdue"] = Field(
+        description="Submitted: waiting for your sign-off. Overdue: open past its due date."
+    )
+    unit_id: UUID
+    code: str
+    year: str
+    paper_title: str | None = Field(description="None when the paper was deleted (D166).")
+    subject_name: str | None
+    owner_name: str
+    due_date: date
+    submitted_at: datetime | None = Field(description="The latest submission (submitted only).")
+
+
+class GovernorSummaryOut(BaseModel):
+    academic_year: AcademicYearOut
+    units_waiting: int = Field(description="Submitted units waiting for sign-off.")
+    overdue_units: int = Field(description="Open units past their due date (D209).")
+    frozen_this_year: int = Field(description="Units frozen in this academic year (UTC dates).")
+    booklets_marked: int = Field(
+        description="Approved booklets of the units frozen this academic year."
+    )
+    booklets_unmarked: int = Field(
+        description="Booklets frozen unmarked (absent, unreadable, other); not in the averages."
+    )
+    mean_percent: float | None = Field(
+        description="College mean of the marked booklets' percentages, one decimal; frozen "
+        "records only (D249)."
+    )
+    pass_rate: float | None = Field(
+        description="Percent of the marked booklets at or above the pass percentage (D250)."
+    )
+    pass_percent: int = Field(description="The college's pass percentage (default 40).")
+    open_report_requests: int = Field(description="0 until report requests are built (P43).")
+    attention: list[AttentionOut] = Field(
+        description="Submitted units, oldest first, then overdue units, soonest due first; at "
+        "most 25 of each."
+    )

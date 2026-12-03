@@ -11,6 +11,7 @@ from tarn_core.ports.identity import IdentityStore
 from tarn_core.ports.jobs import JobQueue
 from tarn_core.ports.rendering import PaperRenderer, SheetRenderer
 from tarn_core.ports.repositories import (
+    AnalyticsRepository,
     BookletRepository,
     CollegeRepository,
     ContentRepository,
@@ -67,6 +68,10 @@ class MemoryScope:
     @property
     def overview(self) -> OverviewRepository:
         return self.mem.overview
+
+    @property
+    def analytics(self) -> AnalyticsRepository:
+        return self.mem.analytics
 
     @property
     def booklets(self) -> BookletRepository:

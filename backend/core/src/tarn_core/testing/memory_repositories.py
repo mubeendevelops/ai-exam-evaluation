@@ -559,6 +559,10 @@ class MemoryUnitRepository:
     def frozen(self, college_id: CollegeId, unit_id: UnitId) -> FrozenUnit | None:
         return self._frozen.rows(college_id).get(unit_id)
 
+    def frozen_records(self, college_id: CollegeId) -> Sequence[FrozenUnit]:
+        """Every frozen record of the college (the in-memory analytics read them)."""
+        return list(self._frozen.rows(college_id).values())
+
 
 class MemoryStudentRepository:
     def __init__(self, log: TenantLog) -> None:

@@ -1602,6 +1602,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/governor/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Governor's dashboard
+         * @description Units waiting for sign-off and overdue; for the units frozen this academic year (1 July start, UTC dates): how many, booklets marked and unmarked, the college mean and the pass rate at the college's pass percentage (frozen records only, D249, D250); open report requests (0 until P43); the 'Needs your attention' list (D261).
+         */
+        get: operations["summary_api_v1_governor_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/assignments/summary": {
         parameters: {
             query?: never;
@@ -2185,6 +2205,43 @@ export interface components {
              * @description How many units the average is over.
              */
             turnaround_units: number;
+        };
+        /** AttentionOut */
+        AttentionOut: {
+            /**
+             * Kind
+             * @description Submitted: waiting for your sign-off. Overdue: open past its due date.
+             * @enum {string}
+             */
+            kind: "submitted" | "overdue";
+            /**
+             * Unit Id
+             * Format: uuid
+             */
+            unit_id: string;
+            /** Code */
+            code: string;
+            /** Year */
+            year: string;
+            /**
+             * Paper Title
+             * @description None when the paper was deleted (D166).
+             */
+            paper_title: string | null;
+            /** Subject Name */
+            subject_name: string | null;
+            /** Owner Name */
+            owner_name: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Submitted At
+             * @description The latest submission (submitted only).
+             */
+            submitted_at: string | null;
         };
         /** AvailabilityOut */
         AvailabilityOut: {
@@ -3067,6 +3124,60 @@ export interface components {
              */
             terms: string[];
         };
+        /** GovernorSummaryOut */
+        GovernorSummaryOut: {
+            academic_year: components["schemas"]["AcademicYearOut"];
+            /**
+             * Units Waiting
+             * @description Submitted units waiting for sign-off.
+             */
+            units_waiting: number;
+            /**
+             * Overdue Units
+             * @description Open units past their due date (D209).
+             */
+            overdue_units: number;
+            /**
+             * Frozen This Year
+             * @description Units frozen in this academic year (UTC dates).
+             */
+            frozen_this_year: number;
+            /**
+             * Booklets Marked
+             * @description Approved booklets of the units frozen this academic year.
+             */
+            booklets_marked: number;
+            /**
+             * Booklets Unmarked
+             * @description Booklets frozen unmarked (absent, unreadable, other); not in the averages.
+             */
+            booklets_unmarked: number;
+            /**
+             * Mean Percent
+             * @description College mean of the marked booklets' percentages, one decimal; frozen records only (D249).
+             */
+            mean_percent: number | null;
+            /**
+             * Pass Rate
+             * @description Percent of the marked booklets at or above the pass percentage (D250).
+             */
+            pass_rate: number | null;
+            /**
+             * Pass Percent
+             * @description The college's pass percentage (default 40).
+             */
+            pass_percent: number;
+            /**
+             * Open Report Requests
+             * @description 0 until report requests are built (P43).
+             */
+            open_report_requests: number;
+            /**
+             * Attention
+             * @description Submitted units, oldest first, then overdue units, soonest due first; at most 25 of each.
+             */
+            attention: components["schemas"]["AttentionOut"][];
+        };
         /** GraphEdgeOut */
         GraphEdgeOut: {
             /** Id */
@@ -3347,7 +3458,7 @@ export interface components {
              * Capabilities
              * @description What this persona may do (D177); the screens show what these allow.
              */
-            capabilities: ("manage_smes" | "manage_subjects" | "manage_students" | "assign_units" | "upload_booklets" | "redistribute_units" | "request_reassignment" | "submit_units" | "return_units" | "freeze_units" | "view_overview" | "view_progress" | "view_own_work" | "author_content" | "evaluate")[];
+            capabilities: ("manage_smes" | "manage_subjects" | "manage_students" | "assign_units" | "upload_booklets" | "redistribute_units" | "request_reassignment" | "submit_units" | "return_units" | "freeze_units" | "view_overview" | "view_progress" | "view_own_work" | "receive_notices" | "view_marks" | "author_content" | "evaluate")[];
         };
         /** MergeIn */
         MergeIn: {
@@ -11366,6 +11477,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    summary_api_v1_governor_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernorSummaryOut"];
                 };
             };
             /** @description Unauthorized */

@@ -4,7 +4,7 @@ one scenario against both."""
 
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -20,6 +20,8 @@ from tarn_core.domain.booklet import APPROVED_STATUSES, BookletStatus
 from tarn_core.domain.overview import (
     FEED_ACTIONS,
     ActivityItem,
+    AttentionKind,
+    AttentionUnit,
     QueueDepth,
     SmeCounts,
     SmeProgress,
@@ -297,3 +299,43 @@ class MemoryOverviewRepository:
             open_units=len(open_ids),
             booklets_pending=sum(StageCounts.of(by_unit.get(u, [])).pending for u in open_ids),
         )
+
+    def attention(self, college_id: CollegeId, today: date, limit: int) -> Sequence[AttentionUnit]:
+        units = self._units.list(college_id)
+        submitted = []
+        for u in units:
+            if u.state is not UnitState.SUBMITTED:
+                continue
+            at = latest_submission(self._units.submissions(college_id, u.id))
+            submitted.append(
+                AttentionUnit(
+                    kind=AttentionKind.SUBMITTED,
+                    unit_id=u.id,
+                    code=u.code,
+                    year=u.year,
+                    paper_id=u.paper_id,
+                    subject_id=u.subject_id,
+                    owner_id=u.owner_id,
+                    due_date=u.due_date,
+                    submitted_at=at,
+                )
+            )
+        overdue = [
+            AttentionUnit(
+                kind=AttentionKind.OVERDUE,
+                unit_id=u.id,
+                code=u.code,
+                year=u.year,
+                paper_id=u.paper_id,
+                subject_id=u.subject_id,
+                owner_id=u.owner_id,
+                due_date=u.due_date,
+                submitted_at=None,
+            )
+            for u in units
+            if is_overdue(u.state, u.due_date, today)
+        ]
+        # A submitted unit always has a submission; the fallback only keeps the sort total.
+        submitted.sort(key=lambda a: (a.submitted_at or datetime.max.replace(tzinfo=UTC), a.code))
+        overdue.sort(key=lambda a: (a.due_date, a.code))
+        return [*submitted[:limit], *overdue[:limit]]

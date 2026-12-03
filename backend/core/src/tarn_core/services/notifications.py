@@ -92,7 +92,7 @@ class NotificationService:
         self._rt = runtime
 
     def _me(self, college_id: CollegeId, actor_id: UserId) -> UserId:
-        return require(self._users.get(college_id, actor_id), Capability.VIEW_OWN_WORK).id
+        return require(self._users.get(college_id, actor_id), Capability.RECEIVE_NOTICES).id
 
     def page(
         self, college_id: CollegeId, actor_id: UserId, *, limit: int = 20, offset: int = 0

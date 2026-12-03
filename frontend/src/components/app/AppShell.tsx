@@ -3,6 +3,7 @@ import { Outlet, useNavigate } from 'react-router'
 import { useMe } from '../../auth/AuthProvider'
 import { can, type Capability } from '../../auth/capabilities'
 import { brand } from '../../content/landing'
+import { GovernorLayout } from '../governor/GovernorLayout'
 import { SmeLayout } from '../sme/SmeLayout'
 import { Badge, TabNav, ToastProvider, type TabItem } from '../ui'
 import { AppFooter } from './AppFooter'
@@ -13,12 +14,13 @@ import { UserMenu } from './UserMenu'
 
 /** The top bar's tabs: none are left (D215). The Q&A DB, AI Evaluation, Evaluated and the Schema
  * Designer went when the SME portal replaced them (P32, P34, P35); the admin and the SME have
- * their own sidebars, and the Governor's screens come in Stage H. */
+ * their own sidebars, and so does the Governor (P39). */
 export const appTabs: readonly (TabItem & { capability: Capability })[] = []
 
 /** The signed-in frame of project_idea.html: top bar with the tabs, mobile sub-bar, footer.
- * An SME gets the SME portal frame instead (P31, D215): sidebar and header, no top bar; their
- * account menu's Profile opens the My Profile page (P36) rather than the dialog. */
+ * An SME gets the SME portal frame instead (P31, D215) and the Governor the Governor portal
+ * frame (P39, D247): sidebar and header, no top bar; their account menu's Profile opens their
+ * My Profile page (P36, P39) rather than the dialog. */
 export function AppShell() {
   const [dialog, setDialog] = useState<'profile' | 'codes' | null>(null)
   const me = useMe()
@@ -44,8 +46,23 @@ export function AppShell() {
       </ToastProvider>
     )
   }
-  // The admin has no tabs: its sidebar (AdminLayout) replaces them (P25), and the Governor's
-  // screens come later (D159). The SME's sidebar replaced them in P31.
+  if (can(me, 'view_marks')) {
+    return (
+      <ToastProvider>
+        <div className="theme-app selection:bg-purple-500 selection:text-white">
+          <GovernorLayout
+            onProfile={() => navigate('/governor/profile')}
+            onRecoveryCodes={() => setDialog('codes')}
+          >
+            <Outlet />
+          </GovernorLayout>
+          {dialogs}
+        </div>
+      </ToastProvider>
+    )
+  }
+  // The admin has no tabs: its sidebar (AdminLayout) replaces them (P25). The SME's and the
+  // Governor's portal frames replaced them in P31 and P39.
   const tabs = appTabs.filter((tab) => can(me, tab.capability))
   return (
     <ToastProvider>

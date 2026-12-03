@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { healthy, meOf, tokenOf } from '../test/fixtures'
+import { governorSummaryOf } from '../test/governorFixtures'
 import { mockApi } from '../test/mockApi'
 import { renderApp } from '../test/render'
 import { initialsOf } from '../components/app/UserMenu'
@@ -48,10 +49,14 @@ describe('route guards', () => {
     expect(screen.queryByRole('link', { name: /AI Evaluation/ })).not.toBeInTheDocument()
   })
 
-  it('shows the Governor a placeholder page and nothing else', async () => {
-    signedIn('governor', { 'GET /api/v1/units': { json: [] } })
+  it('sends the Governor from an SME page to the Governor dashboard and nothing else', async () => {
+    signedIn('governor', {
+      'GET /api/v1/units': { json: [] },
+      'GET /api/v1/governor/summary': { json: governorSummaryOf() },
+    })
     renderApp('/sme/profile')
-    expect(await screen.findByRole('heading', { name: 'Governor portal' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Dashboard', level: 1 })).toBeInTheDocument()
+    expect(screen.getByRole('navigation', { name: 'Governor sections' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /Schema/ })).not.toBeInTheDocument()
   })
 

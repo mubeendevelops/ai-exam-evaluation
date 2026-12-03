@@ -15,6 +15,7 @@ from datetime import date, datetime
 from typing import Protocol
 from uuid import UUID
 
+from tarn_core.domain.analytics import YearMarks
 from tarn_core.domain.assignments import AcademicYear, AssignmentCounts
 from tarn_core.domain.blueprint import (
     BlueprintKind,
@@ -39,6 +40,7 @@ from tarn_core.domain.diagram import StudentDiagram
 from tarn_core.domain.notifications import Notification, NotificationPage
 from tarn_core.domain.overview import (
     ActivityItem,
+    AttentionUnit,
     QueueDepth,
     SmeCounts,
     SmeProgress,
@@ -596,6 +598,26 @@ class OverviewRepository(Protocol):
         units submitted (latest submission) and booklets approved (first result sheet), the
         open units and the booklets pending in them. Never another SME's units, never a
         mark."""
+        ...
+
+    def attention(self, college_id: CollegeId, today: date, limit: int) -> Sequence[AttentionUnit]:
+        """The Governor's "Needs your attention" list (P39, D261): submitted units, the oldest
+        latest submission first, then open units due before ``today``, the soonest due first
+        (ties by code); at most ``limit`` of each kind."""
+        ...
+
+
+class AnalyticsRepository(Protocol):
+    """The Governor's figures from frozen records only (Stage H, D249): final marks, unchanged
+    by later edits and alive after content deletion. A college repository; the store counts
+    and sums (SQL aggregates), the core divides and rounds (``tarn_core.domain.analytics``).
+    P41 adds the groups, trends, question analysis and agreement."""
+
+    def year_marks(self, college_id: CollegeId, year: AcademicYear, pass_percent: int) -> YearMarks:
+        """Over the units frozen in ``year`` (``frozen_at``'s UTC date, D261): how many, their
+        approved booklets with marks to give (count, the sum of their percentages, how many
+        pass at ``pass_percent`` by ``analytics.passes``) and their unmarked booklets. Open and
+        submitted units never count."""
         ...
 
 

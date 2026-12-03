@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { unitOf } from '../test/adminFixtures'
 import { healthy, meOf, tokenOf } from '../test/fixtures'
 import { mockApi } from '../test/mockApi'
+import { governorSummaryOf } from '../test/governorFixtures'
 import { renderApp } from '../test/render'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -23,6 +24,7 @@ function governor(extra: Parameters<typeof mockApi>[0] = {}) {
     'POST /api/v1/auth/refresh': { json: tokenOf({ role: 'governor' }) },
     'GET /api/v1/auth/me': { json: meOf({ role: 'governor' }) },
     'GET /api/v1/health': { json: healthy },
+    'GET /api/v1/governor/summary': { json: governorSummaryOf() },
     'GET /api/v1/units': {
       json: [
         unitOf({ state: 'submitted', version: 3, submission }),
@@ -39,13 +41,13 @@ function governor(extra: Parameters<typeof mockApi>[0] = {}) {
   })
 }
 
-describe('governor: freeze and sign off (P28)', () => {
+describe('governor: freeze and sign off (P28; Sign-off since P39)', () => {
   it('lists the submitted units and freezes one after asking', async () => {
     const mock = governor({
       'POST /api/v1/units/unit-1/freeze': { json: unitOf({ state: 'frozen' }) },
     })
     const user = userEvent.setup()
-    renderApp('/governor')
+    renderApp('/governor/units')
     const waiting = await screen.findByRole('region', { name: 'Submitted, waiting for sign-off' })
     expect(waiting).toHaveTextContent('U-0001')
     expect(waiting).toHaveTextContent('1 not marked (with a reason)')

@@ -39,6 +39,13 @@ class Capability(StrEnum):
     VIEW_OWN_WORK = "view_own_work"
     """The SME's own figures: units owned, completed and open, completion rate and turnaround
     (My Assignments, P31; My Reports, P36; D216). Counts of their own units only."""
+    RECEIVE_NOTICES = "receive_notices"
+    """The bell: one's own notices, the unread count, marking them read (P37, D241; every
+    persona since P39, D248). The admin's and the Governor's kinds come in P43 (D256)."""
+    VIEW_MARKS = "view_marks"
+    """Marks of submitted and frozen units and the college's figures from frozen records: the
+    Governor's dashboard (P39) and later analytics and review (D248, D249). **Never the
+    admin's** (D167)."""
     VIEW_PROGRESS = "view_progress"
     """Booklets and their processing status, without marks, page images or text (D167)."""
     AUTHOR_CONTENT = "author_content"
@@ -61,6 +68,7 @@ CAPABILITIES: Mapping[Role, frozenset[Capability]] = MappingProxyType(
                 Capability.RETURN_UNITS,
                 Capability.VIEW_OVERVIEW,
                 Capability.VIEW_PROGRESS,
+                Capability.RECEIVE_NOTICES,
             }
         ),
         Role.SME: frozenset(
@@ -71,10 +79,19 @@ CAPABILITIES: Mapping[Role, frozenset[Capability]] = MappingProxyType(
                 Capability.REQUEST_REASSIGNMENT,
                 Capability.SUBMIT_UNITS,
                 Capability.VIEW_OWN_WORK,
+                Capability.RECEIVE_NOTICES,
             }
         ),
-        # Until the Governor portal is built (D159): the freeze and sign-off only (P28).
-        Role.GOVERNOR: frozenset({Capability.FREEZE_UNITS}),
+        # The Governor portal (Stage H, D248): P39 adds what its routes check; P40-P43 add
+        # theirs (view_workload, view_audit, request_reports).
+        Role.GOVERNOR: frozenset(
+            {
+                Capability.FREEZE_UNITS,
+                Capability.RETURN_UNITS,
+                Capability.VIEW_MARKS,
+                Capability.RECEIVE_NOTICES,
+            }
+        ),
     }
 )
 

@@ -73,7 +73,9 @@ def test_an_event_that_fails_writes_no_notice(mem: InMemory, s: Scenario) -> Non
     assert len(mem.notifications.all(s.cid)) == before
 
 
-def test_the_inbox_is_for_smes_only(mem: InMemory, s: Scenario) -> None:
+def test_every_persona_has_an_inbox(mem: InMemory, s: Scenario) -> None:
+    """``receive_notices`` (P39, D248): the admin and the Governor have a bell too (their kinds
+    come in P43); each reads only their own, and a disabled account reads nothing."""
     svc = s.services.notifications
     governor = User(
         id=UserId(mem.ids.new()),
@@ -83,14 +85,13 @@ def test_the_inbox_is_for_smes_only(mem: InMemory, s: Scenario) -> None:
         role=Role.GOVERNOR,
     )
     mem.users.save(s.cid, governor)
-    for who in (s.admin, governor.id):
-        with pytest.raises(PermissionDeniedError):
-            svc.unread(s.cid, who)
-        with pytest.raises(PermissionDeniedError):
-            svc.page(s.cid, who)
-        with pytest.raises(PermissionDeniedError):
-            svc.mark_all_read(s.cid, who)
-    assert svc.unread(s.cid, s.first.id) == 0
+    for who in (s.admin, governor.id, s.first.id):
+        assert svc.unread(s.cid, who) == 0
+        assert svc.mark_all_read(s.cid, who) == 0
+    assert not svc.page(s.cid, governor.id).items
+    mem.users.save(s.cid, replace(governor, active=False))
+    with pytest.raises(PermissionDeniedError):
+        svc.unread(s.cid, governor.id)
     with pytest.raises(InvariantError):
         svc.page(s.cid, s.first.id, limit=51)
 

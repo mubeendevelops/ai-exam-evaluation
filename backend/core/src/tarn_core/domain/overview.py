@@ -23,6 +23,10 @@ HEAVY_LOAD_PENDING = 100
 ACTIVITY_LIMIT = 10
 """How many recent events the dashboard lists."""
 
+ATTENTION_LIMIT = 25
+"""How many units of each kind the Governor's "Needs your attention" list shows (the figures
+above it give the full counts)."""
+
 
 class SmeStatus(StrEnum):
     """D163: *Idle* is computed (an active SME who owns no open unit); *Suspended* is the
@@ -208,3 +212,27 @@ class QueueDepth:
 
     queued: int = 0
     running: int = 0
+
+
+class AttentionKind(StrEnum):
+    SUBMITTED = "submitted"
+    """Handed in by its SME, waiting for the Governor's sign-off."""
+    OVERDUE = "overdue"
+    """Open and past its due date (D209)."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AttentionUnit:
+    """One unit on the Governor's "Needs your attention" list (P39, D261): ids, code and dates,
+    never a mark or a student."""
+
+    kind: AttentionKind
+    unit_id: UnitId
+    code: str
+    year: str
+    paper_id: BlueprintId
+    subject_id: SubjectId
+    owner_id: UserId
+    due_date: date
+    submitted_at: datetime | None
+    """The latest submission of a submitted unit; None for an overdue one."""

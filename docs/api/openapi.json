@@ -8232,6 +8232,53 @@
         ]
       }
     },
+    "/api/v1/governor/summary": {
+      "get": {
+        "tags": [
+          "governor"
+        ],
+        "summary": "The Governor's dashboard",
+        "description": "Units waiting for sign-off and overdue; for the units frozen this academic year (1 July start, UTC dates): how many, booklets marked and unmarked, the college mean and the pass rate at the college's pass percentage (frozen records only, D249, D250); open report requests (0 until P43); the 'Needs your attention' list (D261).",
+        "operationId": "summary_api_v1_governor_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernorSummaryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/me/assignments/summary": {
       "get": {
         "tags": [
@@ -10651,6 +10698,90 @@
         "title": "AssignmentSummaryOut",
         "description": "The SME's own figures on My Assignments (P31, D216): their current units only."
       },
+      "AttentionOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "submitted",
+              "overdue"
+            ],
+            "title": "Kind",
+            "description": "Submitted: waiting for your sign-off. Overdue: open past its due date."
+          },
+          "unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Unit Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "year": {
+            "type": "string",
+            "title": "Year"
+          },
+          "paper_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paper Title",
+            "description": "None when the paper was deleted (D166)."
+          },
+          "subject_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Name"
+          },
+          "owner_name": {
+            "type": "string",
+            "title": "Owner Name"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Due Date"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At",
+            "description": "The latest submission (submitted only)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "unit_id",
+          "code",
+          "year",
+          "paper_title",
+          "subject_name",
+          "owner_name",
+          "due_date",
+          "submitted_at"
+        ],
+        "title": "AttentionOut"
+      },
       "AvailabilityOut": {
         "properties": {
           "institution_id": {
@@ -12789,6 +12920,95 @@
         ],
         "title": "GlossaryOut"
       },
+      "GovernorSummaryOut": {
+        "properties": {
+          "academic_year": {
+            "$ref": "#/components/schemas/AcademicYearOut"
+          },
+          "units_waiting": {
+            "type": "integer",
+            "title": "Units Waiting",
+            "description": "Submitted units waiting for sign-off."
+          },
+          "overdue_units": {
+            "type": "integer",
+            "title": "Overdue Units",
+            "description": "Open units past their due date (D209)."
+          },
+          "frozen_this_year": {
+            "type": "integer",
+            "title": "Frozen This Year",
+            "description": "Units frozen in this academic year (UTC dates)."
+          },
+          "booklets_marked": {
+            "type": "integer",
+            "title": "Booklets Marked",
+            "description": "Approved booklets of the units frozen this academic year."
+          },
+          "booklets_unmarked": {
+            "type": "integer",
+            "title": "Booklets Unmarked",
+            "description": "Booklets frozen unmarked (absent, unreadable, other); not in the averages."
+          },
+          "mean_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Percent",
+            "description": "College mean of the marked booklets' percentages, one decimal; frozen records only (D249)."
+          },
+          "pass_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Rate",
+            "description": "Percent of the marked booklets at or above the pass percentage (D250)."
+          },
+          "pass_percent": {
+            "type": "integer",
+            "title": "Pass Percent",
+            "description": "The college's pass percentage (default 40)."
+          },
+          "open_report_requests": {
+            "type": "integer",
+            "title": "Open Report Requests",
+            "description": "0 until report requests are built (P43)."
+          },
+          "attention": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionOut"
+            },
+            "type": "array",
+            "title": "Attention",
+            "description": "Submitted units, oldest first, then overdue units, soonest due first; at most 25 of each."
+          }
+        },
+        "type": "object",
+        "required": [
+          "academic_year",
+          "units_waiting",
+          "overdue_units",
+          "frozen_this_year",
+          "booklets_marked",
+          "booklets_unmarked",
+          "mean_percent",
+          "pass_rate",
+          "pass_percent",
+          "open_report_requests",
+          "attention"
+        ],
+        "title": "GovernorSummaryOut"
+      },
       "GraphEdgeOut": {
         "properties": {
           "id": {
@@ -13534,6 +13754,8 @@
                 "view_overview",
                 "view_progress",
                 "view_own_work",
+                "receive_notices",
+                "view_marks",
                 "author_content",
                 "evaluate"
               ]

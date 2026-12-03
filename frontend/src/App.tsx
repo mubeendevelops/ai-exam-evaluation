@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router'
-import { RedirectIfSignedIn, RequireAuth, RequireCapability, RequireGovernor } from './auth/guards'
+import { RedirectIfSignedIn, RequireAuth, RequireCapability } from './auth/guards'
 import { AppShell } from './components/app/AppShell'
 import { PublicLayout } from './components/public/PublicLayout'
 import AcceptInvitePage from './pages/AcceptInvitePage'
@@ -15,6 +15,14 @@ import UnitsPage from './pages/admin/UnitsPage'
 import EvaluatePage from './pages/EvaluatePage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
 import GovernorPage from './pages/GovernorPage'
+import GovernorDashboardPage from './pages/governor/DashboardPage'
+import GovernorProfilePage from './pages/governor/ProfilePage'
+import {
+  AnalyticsPage,
+  AuditPage,
+  ReportRequestsPage,
+  WorkloadPage,
+} from './pages/governor/sections'
 import LandingPage from './pages/LandingPage'
 import RecoverPage from './pages/RecoverPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
@@ -92,8 +100,18 @@ export default function App() {
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Route>
           </Route>
-          <Route element={<RequireGovernor />}>
-            <Route path="governor" element={<GovernorPage />} />
+          {/* The Governor portal (Stage H, P39, D247); Sign-off is P28's page until P40. */}
+          <Route element={<RequireCapability capability="view_marks" />}>
+            <Route path="governor">
+              <Route index element={<GovernorDashboardPage />} />
+              <Route path="units" element={<GovernorPage />} />
+              <Route path="analytics" element={<AnalyticsPage />} />
+              <Route path="workload" element={<WorkloadPage />} />
+              <Route path="audit" element={<AuditPage />} />
+              <Route path="reports" element={<ReportRequestsPage />} />
+              <Route path="profile" element={<GovernorProfilePage />} />
+              <Route path="*" element={<Navigate to="/governor" replace />} />
+            </Route>
           </Route>
         </Route>
       </Route>

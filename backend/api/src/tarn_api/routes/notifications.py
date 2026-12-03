@@ -55,7 +55,7 @@ def list_notifications(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> NotificationPageOut:
     with unit_of_work(backends, who.college_id) as unit:
-        current_user(unit, who, Capability.VIEW_OWN_WORK)
+        current_user(unit, who, Capability.RECEIVE_NOTICES)
         page = unit.notifications.page(who.college_id, who.user_id, limit=limit, offset=offset)
     return NotificationPageOut(
         items=[notification_out(n) for n in page.items],
@@ -69,7 +69,7 @@ def list_notifications(
 @router.get("/unread-count", response_model=UnreadCountOut, summary="My unread notifications")
 def unread_count(who: PrincipalDep, backends: BackendsDep) -> UnreadCountOut:
     with unit_of_work(backends, who.college_id) as unit:
-        current_user(unit, who, Capability.VIEW_OWN_WORK)
+        current_user(unit, who, Capability.RECEIVE_NOTICES)
         return UnreadCountOut(unread=unit.notifications.unread(who.college_id, who.user_id))
 
 
@@ -81,7 +81,7 @@ def unread_count(who: PrincipalDep, backends: BackendsDep) -> UnreadCountOut:
 )
 def mark_read(notification_id: UUID, who: PrincipalDep, backends: BackendsDep) -> NotificationOut:
     with unit_of_work(backends, who.college_id) as unit:
-        current_user(unit, who, Capability.VIEW_OWN_WORK)
+        current_user(unit, who, Capability.RECEIVE_NOTICES)
         found = unit.notifications.mark_read(
             who.college_id, who.user_id, NotificationId(notification_id)
         )
@@ -91,6 +91,6 @@ def mark_read(notification_id: UUID, who: PrincipalDep, backends: BackendsDep) -
 @router.post("/read-all", response_model=MarkedReadOut, summary="Mark all my notifications read")
 def mark_all_read(who: PrincipalDep, backends: BackendsDep) -> MarkedReadOut:
     with unit_of_work(backends, who.college_id) as unit:
-        current_user(unit, who, Capability.VIEW_OWN_WORK)
+        current_user(unit, who, Capability.RECEIVE_NOTICES)
         marked = unit.notifications.mark_all_read(who.college_id, who.user_id)
     return MarkedReadOut(marked=marked)
