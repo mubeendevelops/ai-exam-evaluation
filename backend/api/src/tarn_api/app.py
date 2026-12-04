@@ -17,6 +17,7 @@ from tarn_api.middleware import BodyLimit, SecurityHeaders, body_rules
 from tarn_api.ratelimit import RateLimiter
 from tarn_api.routes import (
     accounts,
+    analytics,
     auth,
     blueprints,
     booklets,
@@ -125,6 +126,7 @@ def create_app(
         evaluated,
         overview,
         governor,
+        analytics,
         me,
         notifications,
         search,

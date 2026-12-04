@@ -1659,6 +1659,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/governor/workload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every SME's workload
+         * @description Per SME (not removed), by name: status (D207), units by state, overdue and pending booklets (D209), units handed in, on-time rate and average turnaround (D240's rules); credit follows the current owner (D163). Totals pooled over the rows. No marks.
+         */
+        get: operations["workload_api_v1_governor_workload_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the analytics filters can choose
+         * @description The years, subjects and exam codes found in the college's frozen records.
+         */
+        get: operations["options_api_v1_analytics_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Figures per subject, paper or year
+         * @description Frozen booklets only (D249): booklets, marked, unmarked, mean, median, lowest, highest, pass rate at the college's pass percentage and a 10-point distribution, per subject (by name), paper (by exam code) or year; filters combine. Fewer than 5 marked booklets: small group.
+         */
+        get: operations["groups_api_v1_analytics_groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/trend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One subject or exam code across years
+         * @description The year figures of one subject or one exam code (exactly one of them; 422 otherwise), years in text order.
+         */
+        get: operations["trend_api_v1_analytics_trend_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/papers/{blueprint_id}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Question analysis of a frozen paper version
+         * @description Per answer slot, in paper order: answers, mean percent, share of zeros, share changed by the SME. The newest frozen version unless `version` names another. A paper deleted after the freeze still answers; one no frozen booklet pins is 404.
+         */
+        get: operations["questions_api_v1_analytics_papers__blueprint_id__questions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/agreement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * AI-SME agreement per subject
+         * @description Over the answers of frozen marked booklets that had both marks: the mean |AI - SME| as a percent of max and the share the SME changed. Per subject only, never per SME (D249).
+         */
+        get: operations["agreement_api_v1_analytics_agreement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/college/pass-percent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The college's pass percentage */
+        get: operations["get_pass_percent_api_v1_college_pass_percent_get"];
+        /**
+         * Set the college's pass percentage
+         * @description A whole number from 1 to 100 (D250). Changes the figures read afterwards, never a mark, sheet or frozen record; audited with before and after.
+         */
+        put: operations["put_pass_percent_api_v1_college_pass_percent_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/assignments/summary": {
         parameters: {
             query?: never;
@@ -2141,6 +2282,77 @@ export interface components {
             actor_name: string | null;
             /** Unit Code */
             unit_code: string | null;
+        };
+        /** AgreementListOut */
+        AgreementListOut: {
+            filter: components["schemas"]["AnalyticsFilterOut"];
+            /** Subjects */
+            subjects: components["schemas"]["AgreementOut"][];
+        };
+        /**
+         * AgreementOut
+         * @description AI-SME agreement for one subject; never per SME (D249).
+         */
+        AgreementOut: {
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
+            /** Subject Name */
+            subject_name: string;
+            /** Subject Code */
+            subject_code: string;
+            /**
+             * Compared
+             * @description Answers with an AI and an SME mark.
+             */
+            compared: number;
+            /**
+             * Mean Gap Percent
+             * @description Mean |AI - SME| as a percent of the answer's max, one decimal.
+             */
+            mean_gap_percent: number | null;
+            /** Changed Share */
+            changed_share: number | null;
+            /** Small Group */
+            small_group: boolean;
+        };
+        /** AnalyticsFilterOut */
+        AnalyticsFilterOut: {
+            /** Year */
+            year: string | null;
+            /** Subject Id */
+            subject_id: string | null;
+            /** Exam Code */
+            exam_code: string | null;
+        };
+        /**
+         * AnalyticsOptionsOut
+         * @description What the filters can choose: found in the college's frozen records only.
+         */
+        AnalyticsOptionsOut: {
+            /** Years */
+            years: string[];
+            /** Subjects */
+            subjects: components["schemas"]["AnalyticsSubjectOut"][];
+            /** Exam Codes */
+            exam_codes: string[];
+        };
+        /** AnalyticsSubjectOut */
+        AnalyticsSubjectOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Name
+             * @description As frozen most recently.
+             */
+            name: string;
+            /** Code */
+            code: string;
         };
         /** AnswerTallyOut */
         AnswerTallyOut: {
@@ -3303,6 +3515,75 @@ export interface components {
              */
             label_confidence: number | null;
         };
+        /**
+         * GroupOut
+         * @description One subject, paper or year over frozen booklets (D249, D265). Percentages are one
+         *     decimal; null when no booklet is marked.
+         */
+        GroupOut: {
+            /**
+             * Key
+             * @description The subject or paper id, or the year text.
+             */
+            key: string;
+            /**
+             * Label
+             * @description The subject's name, the paper's title or the year.
+             */
+            label: string;
+            /**
+             * Code
+             * @description The subject's code or the paper's exam code; empty for a year.
+             */
+            code: string;
+            /** Booklets */
+            booklets: number;
+            /**
+             * Marked
+             * @description Approved booklets with marks to give.
+             */
+            marked: number;
+            /**
+             * Unmarked
+             * @description Absent, unreadable or other: left out of every figure.
+             */
+            unmarked: number;
+            /** Mean Percent */
+            mean_percent: number | null;
+            /** Median Percent */
+            median_percent: number | null;
+            /** Lowest Percent */
+            lowest_percent: number | null;
+            /** Highest Percent */
+            highest_percent: number | null;
+            /** Passed */
+            passed: number;
+            /** Pass Rate */
+            pass_rate: number | null;
+            /**
+             * Distribution
+             * @description Marked booklets per 10-point band, 0-10 % first (a band holds its lower edge; 100 % is in the last).
+             */
+            distribution: number[];
+            /**
+             * Small Group
+             * @description Fewer than 5 marked booklets.
+             */
+            small_group: boolean;
+        };
+        /** GroupsOut */
+        GroupsOut: {
+            /**
+             * By
+             * @enum {string}
+             */
+            by: "subject" | "paper" | "year";
+            filter: components["schemas"]["AnalyticsFilterOut"];
+            /** Pass Percent */
+            pass_percent: number;
+            /** Groups */
+            groups: components["schemas"]["GroupOut"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -3577,7 +3858,7 @@ export interface components {
              * Capabilities
              * @description What this persona may do (D177); the screens show what these allow.
              */
-            capabilities: ("manage_smes" | "manage_subjects" | "manage_students" | "assign_units" | "upload_booklets" | "redistribute_units" | "request_reassignment" | "submit_units" | "return_units" | "freeze_units" | "view_overview" | "view_progress" | "view_own_work" | "receive_notices" | "view_marks" | "author_content" | "evaluate")[];
+            capabilities: ("manage_smes" | "manage_subjects" | "manage_students" | "assign_units" | "upload_booklets" | "redistribute_units" | "request_reassignment" | "submit_units" | "return_units" | "freeze_units" | "view_overview" | "view_progress" | "view_own_work" | "receive_notices" | "view_marks" | "view_workload" | "set_pass_percent" | "author_content" | "evaluate")[];
         };
         /** MergeIn */
         MergeIn: {
@@ -3929,6 +4210,24 @@ export interface components {
              */
             descriptors: string[];
         };
+        /** PassPercentIn */
+        PassPercentIn: {
+            /**
+             * Pass Percent
+             * @description A whole number from 1 to 100: at or above it passes.
+             */
+            pass_percent: number;
+        };
+        /** PassPercentOut */
+        PassPercentOut: {
+            /** Pass Percent */
+            pass_percent: number;
+            /**
+             * Default
+             * @description 40 (D250).
+             */
+            default: number;
+        };
         /** PolicyErrorOut */
         PolicyErrorOut: {
             /** Detail */
@@ -3985,6 +4284,27 @@ export interface components {
              * @description Booklets whose first result sheet was issued in the quarter.
              */
             booklets_approved: number;
+        };
+        /** QuestionAnalysisOut */
+        QuestionAnalysisOut: {
+            /**
+             * Paper Id
+             * Format: uuid
+             */
+            paper_id: string;
+            /** Version */
+            version: number;
+            /**
+             * Versions
+             * @description Every frozen version, newest first.
+             */
+            versions: number[];
+            /** Title */
+            title: string;
+            /** Exam Code */
+            exam_code: string;
+            /** Slots */
+            slots: components["schemas"]["SlotOut"][];
         };
         /** QuestionCreateIn */
         QuestionCreateIn: {
@@ -4931,6 +5251,45 @@ export interface components {
         SemanticParamsBody: {
             /** Reference Statement */
             reference_statement: string;
+        };
+        /** SlotOut */
+        SlotOut: {
+            /**
+             * Label
+             * @description The answer slot, e.g. 7 or 12.a, in paper order.
+             */
+            label: string;
+            /** Question Code */
+            question_code: string;
+            /** Max Marks */
+            max_marks: number;
+            /**
+             * Answers
+             * @description Answers of marked booklets with an SME mark.
+             */
+            answers: number;
+            /**
+             * Mean Percent
+             * @description SME mark as a percent of max, averaged.
+             */
+            mean_percent: number | null;
+            /**
+             * Zero Share
+             * @description Percent of those answers marked 0.
+             */
+            zero_share: number | null;
+            /**
+             * Compared
+             * @description Answers that also had an AI mark.
+             */
+            compared: number;
+            /**
+             * Changed Share
+             * @description Percent of the compared answers whose SME mark differs from the AI's.
+             */
+            changed_share: number | null;
+            /** Small Group */
+            small_group: boolean;
         };
         /** SlotResultOut */
         SlotResultOut: {
@@ -5980,6 +6339,88 @@ export interface components {
             status: "up" | "down" | "unknown";
             /** Detail */
             detail: string;
+        };
+        /** WorkloadOut */
+        WorkloadOut: {
+            /** Smes */
+            smes: components["schemas"]["WorkloadRowOut"][];
+            totals: components["schemas"]["WorkloadTotalsOut"];
+        };
+        /**
+         * WorkloadRowOut
+         * @description One SME (D258, D268): counts and days only, never marks.
+         */
+        WorkloadRowOut: {
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Display Name */
+            display_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "idle" | "suspended";
+            /** Open Units */
+            open_units: number;
+            /** Submitted Units */
+            submitted_units: number;
+            /** Frozen Units */
+            frozen_units: number;
+            /** Overdue Units */
+            overdue_units: number;
+            /**
+             * Booklets Pending
+             * @description Not approved, in open units (D209).
+             */
+            booklets_pending: number;
+            /**
+             * Heavy Load
+             * @description More than 100 pending booklets.
+             */
+            heavy_load: boolean;
+            /**
+             * Handed In
+             * @description Submitted and frozen units with a submission.
+             */
+            handed_in: number;
+            /**
+             * On Time Rate
+             * @description Percent handed in by the due date (latest submission, UTC date; D240).
+             */
+            on_time_rate: number | null;
+            /**
+             * Average Turnaround Days
+             * @description Days from receiving a unit to its latest submission, one decimal (D240).
+             */
+            average_turnaround_days: number | null;
+        };
+        /** WorkloadTotalsOut */
+        WorkloadTotalsOut: {
+            /** Open Units */
+            open_units: number;
+            /** Submitted Units */
+            submitted_units: number;
+            /** Frozen Units */
+            frozen_units: number;
+            /** Overdue Units */
+            overdue_units: number;
+            /** Booklets Pending */
+            booklets_pending: number;
+            /** Handed In */
+            handed_in: number;
+            /**
+             * On Time Rate
+             * @description Pooled over every unit handed in.
+             */
+            on_time_rate: number | null;
+            /**
+             * Average Turnaround Days
+             * @description Pooled over every unit.
+             */
+            average_turnaround_days: number | null;
         };
     };
     responses: never;
@@ -11859,6 +12300,410 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    workload_api_v1_governor_workload_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkloadOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    options_api_v1_analytics_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticsOptionsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    groups_api_v1_analytics_groups_get: {
+        parameters: {
+            query: {
+                by: "subject" | "paper" | "year";
+                /** @description The unit's year, ignoring case. */
+                year?: string | null;
+                /** @description One subject. */
+                subject_id?: string | null;
+                /** @description The exam code of the paper, ignoring case. */
+                exam_code?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    trend_api_v1_analytics_trend_get: {
+        parameters: {
+            query?: {
+                /** @description One subject. */
+                subject_id?: string | null;
+                /** @description The exam code of the paper, ignoring case. */
+                exam_code?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    questions_api_v1_analytics_papers__blueprint_id__questions_get: {
+        parameters: {
+            query?: {
+                version?: number | null;
+            };
+            header?: never;
+            path: {
+                blueprint_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionAnalysisOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    agreement_api_v1_analytics_agreement_get: {
+        parameters: {
+            query?: {
+                /** @description The unit's year, ignoring case. */
+                year?: string | null;
+                /** @description One subject. */
+                subject_id?: string | null;
+                /** @description The exam code of the paper, ignoring case. */
+                exam_code?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementListOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_pass_percent_api_v1_college_pass_percent_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PassPercentOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    put_pass_percent_api_v1_college_pass_percent_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PassPercentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PassPercentOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

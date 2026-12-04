@@ -90,6 +90,7 @@ class AuditAction(StrEnum):
     CONTENT_DELETED = "content.deleted"  # kind, id and rows removed only (D166)
     # College settings (P19)
     COLLEGE_LLM_SCORING_SET = "college.llm_scoring_set"  # a Tarn operator switches the flag
+    COLLEGE_PASS_PERCENT_SET = "college.pass_percent_set"  # noqa: S105  (the Governor, P41)
 
 
 # Events that may have no acting user: a failed sign-in for an unknown email, the approval,

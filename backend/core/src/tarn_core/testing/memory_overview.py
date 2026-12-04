@@ -22,6 +22,7 @@ from tarn_core.domain.overview import (
     ActivityItem,
     AttentionKind,
     AttentionUnit,
+    HandedIn,
     QueueDepth,
     SmeCounts,
     SmeProgress,
@@ -299,6 +300,46 @@ class MemoryOverviewRepository:
             open_units=len(open_ids),
             booklets_pending=sum(StageCounts.of(by_unit.get(u, [])).pending for u in open_ids),
         )
+
+    def handed_in_by_owner(self, college_id: CollegeId) -> Mapping[UserId, HandedIn]:
+        rows: dict[UserId, list[tuple[UnitState, datetime | None, date, timedelta | None]]] = (
+            defaultdict(list)
+        )
+        for unit in self._units.list(college_id):
+            if unit.state is UnitState.OPEN:
+                continue
+            last = latest_submission(self._units.submissions(college_id, unit.id))
+            received = received_at(
+                unit.created_at, unit.owner_id, self._units.transfers(college_id, unit.id)
+            )
+            rows[unit.owner_id].append(
+                (unit.state, last, unit.due_date, turnaround(received, last))
+            )
+        found = {}
+        for owner, units in rows.items():
+            spans = [span for _, _, _, span in units if span is not None]
+            found[owner] = HandedIn(
+                submitted=sum(1 for st, *_ in units if st is UnitState.SUBMITTED),
+                frozen=sum(1 for st, *_ in units if st is UnitState.FROZEN),
+                handed_in=sum(1 for _, last, _, _ in units if last is not None),
+                on_time=sum(
+                    1
+                    for _, last, due, _ in units
+                    if last is not None and submitted_on_time(last, due)
+                ),
+                turnaround=TurnaroundCounts(
+                    units=len(spans),
+                    seconds=sum(
+                        (
+                            Decimal(r.days * 86_400 + r.seconds)
+                            + Decimal(r.microseconds) / 1_000_000
+                            for r in spans
+                        ),
+                        Decimal(0),
+                    ),
+                ),
+            )
+        return found
 
     def attention(self, college_id: CollegeId, today: date, limit: int) -> Sequence[AttentionUnit]:
         units = self._units.list(college_id)

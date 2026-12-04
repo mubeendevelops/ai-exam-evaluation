@@ -4,7 +4,7 @@ counted in Python. College row-level security applies like everywhere (the expli
 ``college_id`` conditions are the second line). Stages are counted from ``STAGE_OF`` so the
 core's table is the only definition."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -31,6 +31,7 @@ from tarn_core.domain.overview import (
     ActivityItem,
     AttentionKind,
     AttentionUnit,
+    HandedIn,
     QueueDepth,
     SmeCounts,
     SmeProgress,
@@ -450,6 +451,62 @@ class PgOverviewRepository:
             open_units=units.open_units,
             booklets_pending=work.pending,
         )
+
+    def handed_in_by_owner(self, college_id: CollegeId) -> Mapping[UserId, HandedIn]:
+        n, t, s = m.units, m.unit_transfers, m.unit_submissions
+        # As ``report_counts``: when the current owner got each unit, when it was last handed in.
+        last_in = (
+            select(func.max(t.c.at))
+            .where(
+                t.c.college_id == n.c.college_id,
+                t.c.unit_id == n.c.id,
+                t.c.to_owner == n.c.owner_id,
+            )
+            .scalar_subquery()
+        )
+        last_out = (
+            select(func.max(s.c.submitted_at))
+            .where(s.c.college_id == n.c.college_id, s.c.unit_id == n.c.id)
+            .scalar_subquery()
+        )
+        closed = (
+            select(
+                n.c.owner_id,
+                n.c.state,
+                n.c.due_date,
+                func.coalesce(last_in, n.c.created_at).label("received"),
+                last_out.label("submitted_at"),
+            )
+            .where(n.c.college_id == college_id, n.c.state != UnitState.OPEN.value)
+            .subquery("closed")
+        )
+        handed = closed.c.submitted_at.is_not(None)
+        timed = and_(handed, closed.c.submitted_at >= closed.c.received)
+        on_time = and_(
+            handed, cast(func.timezone("UTC", closed.c.submitted_at), Date) <= closed.c.due_date
+        )
+        span = func.extract("epoch", closed.c.submitted_at - closed.c.received)
+        rows = self._conn.execute(
+            select(
+                closed.c.owner_id,
+                func.count().filter(closed.c.state == UnitState.SUBMITTED.value).label("submitted"),
+                func.count().filter(closed.c.state == UnitState.FROZEN.value).label("frozen"),
+                func.count().filter(handed).label("handed_in"),
+                func.count().filter(on_time).label("on_time"),
+                func.count().filter(timed).label("timed"),
+                func.coalesce(func.sum(span).filter(timed), 0).label("seconds"),
+            ).group_by(closed.c.owner_id)
+        )
+        return {
+            UserId(r.owner_id): HandedIn(
+                submitted=r.submitted,
+                frozen=r.frozen,
+                handed_in=r.handed_in,
+                on_time=r.on_time,
+                turnaround=TurnaroundCounts(units=r.timed, seconds=Decimal(r.seconds)),
+            )
+            for r in rows
+        }
 
     def attention(self, college_id: CollegeId, today: date, limit: int) -> Sequence[AttentionUnit]:
         n, us = m.units, m.unit_submissions

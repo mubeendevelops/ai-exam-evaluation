@@ -61,8 +61,6 @@ describe('Governor portal frame (P39, D247)', () => {
   })
 
   it.each([
-    ['Analytics', 'Analytics'],
-    ['SME Workload', 'SME workload is on its way'],
     ['Audit Log', 'The audit log is on its way'],
     ['Report Requests', 'No report requests yet'],
   ])('shows a short empty state for %s', async (link, empty) => {

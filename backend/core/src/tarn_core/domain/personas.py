@@ -44,8 +44,14 @@ class Capability(StrEnum):
     persona since P39, D248). The admin's and the Governor's kinds come in P43 (D256)."""
     VIEW_MARKS = "view_marks"
     """Marks of submitted and frozen units and the college's figures from frozen records: the
-    Governor's dashboard (P39) and later analytics and review (D248, D249). **Never the
+    Governor's dashboard (P39), review (P40) and analytics (P41; D248, D249). **Never the
     admin's** (D167)."""
+    VIEW_WORKLOAD = "view_workload"
+    """Every SME's workload, college-wide: status, units by state, overdue, pending, on-time
+    rate and turnaround (the Governor's SME Workload, P41, D258). No marks."""
+    SET_PASS_PERCENT = "set_pass_percent"  # noqa: S105  (a capability name)
+    """The college's pass percentage (the Governor, on Analytics, P41, D250): changes figures
+    read afterwards, never a mark or a frozen record."""
     VIEW_PROGRESS = "view_progress"
     """Booklets and their processing status, without marks, page images or text (D167)."""
     AUTHOR_CONTENT = "author_content"
@@ -82,13 +88,15 @@ CAPABILITIES: Mapping[Role, frozenset[Capability]] = MappingProxyType(
                 Capability.RECEIVE_NOTICES,
             }
         ),
-        # The Governor portal (Stage H, D248): P39 adds what its routes check; P40-P43 add
-        # theirs (view_workload, view_audit, request_reports).
+        # The Governor portal (Stage H, D248): P39 adds what its routes check; P41
+        # view_workload and set_pass_percent; P42-P43 theirs (view_audit, request_reports).
         Role.GOVERNOR: frozenset(
             {
                 Capability.FREEZE_UNITS,
                 Capability.RETURN_UNITS,
                 Capability.VIEW_MARKS,
+                Capability.VIEW_WORKLOAD,
+                Capability.SET_PASS_PERCENT,
                 Capability.RECEIVE_NOTICES,
             }
         ),

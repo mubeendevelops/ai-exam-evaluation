@@ -163,3 +163,65 @@ export function unitMarksOf(unit: WorkUnit, over: Partial<UnitMarks> = {}): Unit
     ...over,
   }
 }
+
+type Group = components['schemas']['GroupOut']
+type Groups = components['schemas']['GroupsOut']
+
+export function groupOf(over: Partial<Group> = {}): Group {
+  return {
+    key: 'sub-acc',
+    label: 'Accounts',
+    code: 'ACC',
+    booklets: 6,
+    marked: 5,
+    unmarked: 1,
+    mean_percent: 59.7,
+    median_percent: 50,
+    lowest_percent: 38.3,
+    highest_percent: 100,
+    passed: 4,
+    pass_rate: 80,
+    distribution: [0, 0, 0, 1, 1, 1, 0, 1, 0, 1],
+    small_group: false,
+    ...over,
+  }
+}
+
+export function groupsOf(by: Groups['by'], groups: Group[], over: Partial<Groups> = {}): Groups {
+  return {
+    by,
+    filter: { year: null, subject_id: null, exam_code: null },
+    pass_percent: 40,
+    groups,
+    ...over,
+  }
+}
+
+export const analyticsOptions: components['schemas']['AnalyticsOptionsOut'] = {
+  years: ['2024-25', '2025-26'],
+  subjects: [
+    { id: 'sub-acc', name: 'Accounts', code: 'ACC' },
+    { id: 'sub-law', name: 'Business Law', code: 'LAW' },
+  ],
+  exam_codes: ['ACC-END', 'LAW-MID'],
+}
+
+export function workloadRowOf(
+  over: Partial<components['schemas']['WorkloadRowOut']> = {},
+): components['schemas']['WorkloadRowOut'] {
+  return {
+    user_id: 'sme-1',
+    display_name: 'Asha Rao',
+    status: 'active',
+    open_units: 2,
+    submitted_units: 1,
+    frozen_units: 3,
+    overdue_units: 1,
+    booklets_pending: 40,
+    heavy_load: false,
+    handed_in: 4,
+    on_time_rate: 75,
+    average_turnaround_days: 6.5,
+    ...over,
+  }
+}

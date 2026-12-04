@@ -18,12 +18,9 @@ import GovernorDashboardPage from './pages/governor/DashboardPage'
 import SignOffPage from './pages/governor/SignOffPage'
 import UnitReviewPage from './pages/governor/UnitReviewPage'
 import GovernorProfilePage from './pages/governor/ProfilePage'
-import {
-  AnalyticsPage,
-  AuditPage,
-  ReportRequestsPage,
-  WorkloadPage,
-} from './pages/governor/sections'
+import AnalyticsPage from './pages/governor/AnalyticsPage'
+import { AuditPage, ReportRequestsPage } from './pages/governor/sections'
+import WorkloadPage from './pages/governor/WorkloadPage'
 import LandingPage from './pages/LandingPage'
 import RecoverPage from './pages/RecoverPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
@@ -101,7 +98,8 @@ export default function App() {
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Route>
           </Route>
-          {/* The Governor portal (Stage H, P39, D247); Sign-off and the unit review since P40. */}
+          {/* The Governor portal (Stage H, P39, D247); Sign-off and the unit review since P40;
+              Analytics and SME Workload since P41. */}
           <Route element={<RequireCapability capability="view_marks" />}>
             <Route path="governor">
               <Route index element={<GovernorDashboardPage />} />

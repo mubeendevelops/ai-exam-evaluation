@@ -249,6 +249,15 @@ CASES: Mapping[tuple[str, str], Case] = {
     ("GET", "/api/v1/overview/system"): Case("own"),
     # The Governor's figures count only the caller's college (P39; ``test_api_governor``).
     ("GET", "/api/v1/governor/summary"): Case("own"),
+    # Likewise the analytics, the pass percentage and the SME workload (P41; ``test_api_analytics``
+    # and the analytics contract on PostgreSQL); a paper is "college": another college's is 404.
+    ("GET", "/api/v1/analytics/options"): Case("own"),
+    ("GET", "/api/v1/analytics/groups"): Case("own"),
+    ("GET", "/api/v1/analytics/trend"): Case("own"),
+    ("GET", "/api/v1/analytics/agreement"): Case("own"),
+    ("GET", "/api/v1/college/pass-percent"): Case("own"),
+    ("PUT", "/api/v1/college/pass-percent"): Case("own"),
+    ("GET", "/api/v1/governor/workload"): Case("own"),
     # The SME's own figures: their own units in their own college (P31; ``test_api_assignments``).
     ("GET", "/api/v1/me/assignments/summary"): Case("own"),
     # Likewise My Reports (P36; ``test_api_reports``).
@@ -316,6 +325,7 @@ CASES: Mapping[tuple[str, str], Case] = {
     ("GET", "/api/v1/units/{unit_id}/frozen-record"): Case("college", as_governor=True),
     # --- another college's marks and sheets for the Governor's review (P40, D251) -------------
     ("GET", "/api/v1/units/{unit_id}/marks"): Case("college", as_governor=True),
+    ("GET", "/api/v1/analytics/papers/{blueprint_id}/questions"): Case("college", as_governor=True),
     ("GET", "/api/v1/units/{unit_id}/booklets/{booklet_id}/sheets/{version}/pdf"): Case(
         "college", as_governor=True
     ),

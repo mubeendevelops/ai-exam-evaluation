@@ -295,3 +295,22 @@ def check(overview: OverviewRepository, s: Scenario) -> None:
     earlier = last_quarters(q1.start, 2)
     old = overview.report_counts(cid, s.first.id, s.year, earlier)
     assert [(q.units_submitted, q.booklets_approved) for q in old.quarters] == [(1, 1), (0, 0)]
+
+
+def check_handed_in(overview: OverviewRepository, s: Scenario) -> None:
+    """The Governor's SME Workload (P41, D268) by D240's rules, grouped by current owner: each
+    SME's units handed in, on time and turnarounds equal My Reports' figures; u5, transferred
+    from the second SME to the first, is credited to the first."""
+    cid = s.college.id
+    found = overview.handed_in_by_owner(cid)
+    for sme in (s.first, s.second):
+        mine = found[sme.id]
+        report = overview.report_counts(cid, sme.id, s.year, s.quarters)
+        assert (mine.handed_in, mine.on_time) == (report.handed_in, report.on_time)
+        assert mine.turnaround == report.lifetime
+        assert mine.submitted + mine.frozen == mine.handed_in
+    assert (found[s.first.id].submitted, found[s.first.id].frozen) == (5, 1)  # u2 frozen
+    first = found[s.first.id]
+    assert first.handed_in == 6 and first.on_time_rate == Decimal("66.7")  # 4 of 6
+    assert found[s.second.id].handed_in == 1  # u7 only: u5 left them
+    assert s.college.admin.id not in found

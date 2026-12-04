@@ -15,7 +15,16 @@ from datetime import date, datetime
 from typing import Protocol
 from uuid import UUID
 
-from tarn_core.domain.analytics import YearMarks
+from tarn_core.domain.analytics import (
+    AgreementCounts,
+    AnalyticsFilter,
+    AnalyticsOptions,
+    FrozenPaper,
+    GroupBy,
+    GroupCounts,
+    SlotCounts,
+    YearMarks,
+)
 from tarn_core.domain.assignments import AcademicYear, AssignmentCounts
 from tarn_core.domain.blueprint import (
     BlueprintKind,
@@ -41,6 +50,7 @@ from tarn_core.domain.notifications import Notification, NotificationPage
 from tarn_core.domain.overview import (
     ActivityItem,
     AttentionUnit,
+    HandedIn,
     QueueDepth,
     SmeCounts,
     SmeProgress,
@@ -606,18 +616,58 @@ class OverviewRepository(Protocol):
         (ties by code); at most ``limit`` of each kind."""
         ...
 
+    def handed_in_by_owner(self, college_id: CollegeId) -> Mapping[UserId, HandedIn]:
+        """The Governor's SME Workload (P41, D268): per current owner (D163) the submitted and
+        frozen units, those handed in, on time (D240: the latest submission's UTC date on or
+        before the due date) and their turnarounds (``assignments.turnaround``). Owners with
+        none of these are left out. Never a mark."""
+        ...
+
 
 class AnalyticsRepository(Protocol):
     """The Governor's figures from frozen records only (Stage H, D249): final marks, unchanged
     by later edits and alive after content deletion. A college repository; the store counts
     and sums (SQL aggregates), the core divides and rounds (``tarn_core.domain.analytics``).
-    P41 adds the groups, trends, question analysis and agreement."""
+    P41 adds the groups (trends are the year grouping), question analysis and agreement."""
 
     def year_marks(self, college_id: CollegeId, year: AcademicYear, pass_percent: int) -> YearMarks:
         """Over the units frozen in ``year`` (``frozen_at``'s UTC date, D261): how many, their
         approved booklets with marks to give (count, the sum of their percentages, how many
         pass at ``pass_percent`` by ``analytics.passes``) and their unmarked booklets. Open and
         submitted units never count."""
+        ...
+
+    def options(self, college_id: CollegeId) -> AnalyticsOptions:
+        """The years, subjects and exam codes found in the college's frozen records (any
+        order; the service sorts)."""
+        ...
+
+    def groups(
+        self, college_id: CollegeId, by: GroupBy, where: AnalyticsFilter, pass_percent: int
+    ) -> Sequence[GroupCounts]:
+        """Frozen booklets kept by ``where``, grouped ``by`` subject, paper or year (D265): every
+        booklet, the marked ones (approved, with marks to give) with their percentages summed,
+        median, lowest, highest, how many pass (``passes``) and the 10-point bands (``band``),
+        and the unmarked ones. Groups in any order (the service sorts)."""
+        ...
+
+    def paper_versions(self, college_id: CollegeId, paper_id: BlueprintId) -> Sequence[FrozenPaper]:
+        """Each version of the paper some frozen booklet pins, newest version first, as the most
+        recent freeze holds it (the paper may be deleted since, D203). Empty when none."""
+        ...
+
+    def question_counts(
+        self, college_id: CollegeId, paper_id: BlueprintId, version: int
+    ) -> Sequence[SlotCounts]:
+        """Per answer slot of that paper version, over the marked booklets that pin it: answers
+        with an SME mark and marks to give, their percentages summed, zeros, and the answers
+        that also had an AI mark and those the SME changed. Any order."""
+        ...
+
+    def agreement(self, college_id: CollegeId, where: AnalyticsFilter) -> Sequence[AgreementCounts]:
+        """Per subject, over the answers of marked booklets kept by ``where`` that had an AI and
+        an SME mark and marks to give: how many, |AI - SME| as a percent of max summed, and
+        how many differ. Never per SME (D249). Any order."""
         ...
 
 

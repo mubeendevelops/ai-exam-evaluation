@@ -76,6 +76,8 @@ def test_the_sweep_table_is_the_core_capability_table() -> None:
             Capability.RETURN_UNITS,
             Capability.VIEW_MARKS,
             Capability.RECEIVE_NOTICES,
+            Capability.VIEW_WORKLOAD,  # P41 (D258)
+            Capability.SET_PASS_PERCENT,  # P41 (D250, D267)
         }
     )
 

@@ -46,6 +46,7 @@ from tarn_core.ports.runtime import Clock, IdGenerator
 from tarn_core.ports.storage import BlobStore
 from tarn_core.services._support import Runtime
 from tarn_core.services.access import AccessService, Reach, reach_of
+from tarn_core.services.analytics import AnalyticsService
 from tarn_core.services.auth import AccountService, AuthKit, AuthService
 from tarn_core.services.blueprints import BlueprintService
 from tarn_core.services.booklets import BookletService
@@ -211,6 +212,15 @@ class Unit:
             users=self.scope.users,
             content=self.scope.content,
             blobs=self.scope.blobs,
+            runtime=self.scope.runtime,
+        )
+
+    @property
+    def analytics(self) -> AnalyticsService:
+        return AnalyticsService(
+            analytics=self.scope.analytics,
+            colleges=self.scope.colleges,
+            users=self.scope.users,
             runtime=self.scope.runtime,
         )
 

@@ -112,6 +112,15 @@ ACCESS: Mapping[tuple[str, str], Access] = {
     ("GET", "/api/v1/me/reports"): _needs(C.VIEW_OWN_WORK),
     # --- the Governor's dashboard: figures from frozen records (P39, D248-D250) ----------------
     ("GET", "/api/v1/governor/summary"): _needs(C.VIEW_MARKS),
+    # --- the Governor's analytics, pass percentage and SME workload (P41, D265-D268) ----------
+    ("GET", "/api/v1/analytics/options"): _needs(C.VIEW_MARKS),
+    ("GET", "/api/v1/analytics/groups"): _needs(C.VIEW_MARKS),
+    ("GET", "/api/v1/analytics/trend"): _needs(C.VIEW_MARKS),
+    ("GET", "/api/v1/analytics/papers/{blueprint_id}/questions"): _needs(C.VIEW_MARKS),
+    ("GET", "/api/v1/analytics/agreement"): _needs(C.VIEW_MARKS),
+    ("GET", "/api/v1/college/pass-percent"): _needs(C.VIEW_MARKS),
+    ("PUT", "/api/v1/college/pass-percent"): _needs(C.SET_PASS_PERCENT),
+    ("GET", "/api/v1/governor/workload"): _needs(C.VIEW_WORKLOAD),
     # --- notifications: every persona's bell (P37, P39, D248); the SME's search (D228) ---------
     ("GET", "/api/v1/notifications"): _needs(C.RECEIVE_NOTICES),
     ("GET", "/api/v1/notifications/unread-count"): _needs(C.RECEIVE_NOTICES),
@@ -239,6 +248,9 @@ _OWN_BODIES: Mapping[tuple[str, str], Callable[[World], dict[str, Any]]] = {
     ("POST", "/api/v1/units/{unit_id}/submit"): lambda w: {"json": {"unmarked": []}},
     ("POST", "/api/v1/units/{unit_id}/return"): lambda w: {"json": {"note": "Persona"}},
     ("POST", "/api/v1/units/{unit_id}/freeze"): lambda w: {"json": {}},
+    ("GET", "/api/v1/analytics/groups"): lambda w: {"params": {"by": "subject"}},
+    ("GET", "/api/v1/analytics/trend"): lambda w: {"params": {"subject_id": w.ids["subject_id"]}},
+    ("PUT", "/api/v1/college/pass-percent"): lambda w: {"json": {"pass_percent": 40}},
     ("POST", "/api/v1/units/{unit_id}/booklets"): lambda w: {
         # Named by no roll number: the file is refused, the request is allowed (200).
         "files": [("files", ("persona.pdf", fake_pdf(1, "persona"), "application/pdf"))],

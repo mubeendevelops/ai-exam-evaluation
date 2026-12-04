@@ -14,7 +14,13 @@ from decimal import Decimal
 from tarn_core.domain.assignments import AcademicYear, academic_year_of
 from tarn_core.domain.blueprint import ExamBlueprint
 from tarn_core.domain.content import Subject
-from tarn_core.domain.overview import ATTENTION_LIMIT, AttentionKind
+from tarn_core.domain.overview import (
+    ATTENTION_LIMIT,
+    AttentionKind,
+    HandedIn,
+    SmeWorkload,
+    pooled,
+)
 from tarn_core.domain.personas import Capability
 from tarn_core.ids import CollegeId, UnitId, UserId
 from tarn_core.ports.repositories import (
@@ -59,6 +65,18 @@ class GovernorSummary:
     pass_percent: int
     open_report_requests: int
     attention: Sequence[AttentionRow]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Workload:
+    """The Governor's SME Workload (P41, D258, D268): one row per live SME by name, and the
+    totals over them. No marks."""
+
+    rows: tuple[SmeWorkload, ...]
+    totals: HandedIn
+    open_units: int
+    overdue_units: int
+    booklets_pending: int
 
 
 class GovernorService:
@@ -122,3 +140,22 @@ class GovernorService:
             )
             for a in found
         ]
+
+    def workload(self, college_id: CollegeId, actor_id: UserId) -> Workload:
+        """Per SME (not removed): status (D207), units by state, overdue and pending (D209,
+        as the admin's progress report), units handed in, on time and turnaround (D240's
+        rules, as My Reports). Credit follows the current owner (D163)."""
+        require(self._users.get(college_id, actor_id), Capability.VIEW_WORKLOAD)
+        today = self._rt.clock.now().date()
+        handed = self._overview.handed_in_by_owner(college_id)
+        rows = tuple(
+            SmeWorkload(progress=p, handed=handed.get(p.user_id, HandedIn()))
+            for p in self._overview.sme_progress(college_id, today)
+        )
+        return Workload(
+            rows=rows,
+            totals=pooled(r.handed for r in rows),
+            open_units=sum(r.progress.open_units for r in rows),
+            overdue_units=sum(r.progress.overdue_units for r in rows),
+            booklets_pending=sum(r.progress.pending for r in rows),
+        )

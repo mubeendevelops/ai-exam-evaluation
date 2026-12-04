@@ -103,6 +103,8 @@ CapabilityName = Literal[
     "view_own_work",
     "receive_notices",
     "view_marks",
+    "view_workload",
+    "set_pass_percent",
     "author_content",
     "evaluate",
 ]
@@ -1896,3 +1898,146 @@ class GovernorSummaryOut(BaseModel):
         description="Submitted units, oldest first, then overdue units, soonest due first; at "
         "most 25 of each."
     )
+
+
+# --- the Governor's analytics and SME workload (P41; D249, D250, D265-D268) -------------------
+
+
+class AnalyticsSubjectOut(BaseModel):
+    id: UUID
+    name: str = Field(description="As frozen most recently.")
+    code: str
+
+
+class AnalyticsOptionsOut(BaseModel):
+    """What the filters can choose: found in the college's frozen records only."""
+
+    years: list[str]
+    subjects: list[AnalyticsSubjectOut]
+    exam_codes: list[str]
+
+
+class AnalyticsFilterOut(BaseModel):
+    year: str | None
+    subject_id: UUID | None
+    exam_code: str | None
+
+
+class GroupOut(BaseModel):
+    """One subject, paper or year over frozen booklets (D249, D265). Percentages are one
+    decimal; null when no booklet is marked."""
+
+    key: str = Field(description="The subject or paper id, or the year text.")
+    label: str = Field(description="The subject's name, the paper's title or the year.")
+    code: str = Field(description="The subject's code or the paper's exam code; empty for a year.")
+    booklets: int
+    marked: int = Field(description="Approved booklets with marks to give.")
+    unmarked: int = Field(description="Absent, unreadable or other: left out of every figure.")
+    mean_percent: float | None
+    median_percent: float | None
+    lowest_percent: float | None
+    highest_percent: float | None
+    passed: int
+    pass_rate: float | None
+    distribution: list[int] = Field(
+        description="Marked booklets per 10-point band, 0-10 % first (a band holds its lower "
+        "edge; 100 % is in the last)."
+    )
+    small_group: bool = Field(description="Fewer than 5 marked booklets.")
+
+
+class GroupsOut(BaseModel):
+    by: Literal["subject", "paper", "year"]
+    filter: AnalyticsFilterOut
+    pass_percent: int
+    groups: list[GroupOut]
+
+
+class SlotOut(BaseModel):
+    label: str = Field(description="The answer slot, e.g. 7 or 12.a, in paper order.")
+    question_code: str
+    max_marks: float
+    answers: int = Field(description="Answers of marked booklets with an SME mark.")
+    mean_percent: float | None = Field(description="SME mark as a percent of max, averaged.")
+    zero_share: float | None = Field(description="Percent of those answers marked 0.")
+    compared: int = Field(description="Answers that also had an AI mark.")
+    changed_share: float | None = Field(
+        description="Percent of the compared answers whose SME mark differs from the AI's."
+    )
+    small_group: bool
+
+
+class QuestionAnalysisOut(BaseModel):
+    paper_id: UUID
+    version: int
+    versions: list[int] = Field(description="Every frozen version, newest first.")
+    title: str
+    exam_code: str
+    slots: list[SlotOut]
+
+
+class AgreementOut(BaseModel):
+    """AI-SME agreement for one subject; never per SME (D249)."""
+
+    subject_id: UUID
+    subject_name: str
+    subject_code: str
+    compared: int = Field(description="Answers with an AI and an SME mark.")
+    mean_gap_percent: float | None = Field(
+        description="Mean |AI - SME| as a percent of the answer's max, one decimal."
+    )
+    changed_share: float | None
+    small_group: bool
+
+
+class AgreementListOut(BaseModel):
+    filter: AnalyticsFilterOut
+    subjects: list[AgreementOut]
+
+
+class PassPercentOut(BaseModel):
+    pass_percent: int = Field(ge=1, le=100)
+    default: int = Field(description="40 (D250).")
+
+
+class PassPercentIn(BaseModel):
+    pass_percent: int = Field(
+        ge=1, le=100, description="A whole number from 1 to 100: at or above it passes."
+    )
+
+
+class WorkloadRowOut(BaseModel):
+    """One SME (D258, D268): counts and days only, never marks."""
+
+    user_id: UUID
+    display_name: str
+    status: Literal["active", "idle", "suspended"]
+    open_units: int
+    submitted_units: int
+    frozen_units: int
+    overdue_units: int
+    booklets_pending: int = Field(description="Not approved, in open units (D209).")
+    heavy_load: bool = Field(description="More than 100 pending booklets.")
+    handed_in: int = Field(description="Submitted and frozen units with a submission.")
+    on_time_rate: float | None = Field(
+        description="Percent handed in by the due date (latest submission, UTC date; D240)."
+    )
+    average_turnaround_days: float | None = Field(
+        description="Days from receiving a unit to its latest submission, one decimal (D240)."
+    )
+
+
+class WorkloadTotalsOut(BaseModel):
+    open_units: int
+    submitted_units: int
+    frozen_units: int
+    overdue_units: int
+    booklets_pending: int
+    handed_in: int
+    on_time_rate: float | None = Field(description="Pooled over every unit handed in.")
+    average_turnaround_days: float | None = Field(description="Pooled over every unit.")
+
+
+class WorkloadOut(BaseModel):
+    smes: list[WorkloadRowOut]
+    totals: WorkloadTotalsOut

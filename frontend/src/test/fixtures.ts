@@ -39,7 +39,14 @@ export const CAPABILITIES: Record<User['role'], Me['capabilities']> = {
     'view_own_work',
     'view_progress',
   ],
-  governor: ['freeze_units', 'receive_notices', 'return_units', 'view_marks'],
+  governor: [
+    'freeze_units',
+    'receive_notices',
+    'return_units',
+    'set_pass_percent',
+    'view_marks',
+    'view_workload',
+  ],
 }
 
 export function meOf(overrides: Partial<User> = {}, left = 10): Me {
