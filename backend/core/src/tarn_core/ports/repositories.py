@@ -26,6 +26,7 @@ from tarn_core.domain.analytics import (
     YearMarks,
 )
 from tarn_core.domain.assignments import AcademicYear, AssignmentCounts
+from tarn_core.domain.audit_view import AuditCursor, AuditFilter, AuditRow
 from tarn_core.domain.blueprint import (
     BlueprintKind,
     BlueprintPage,
@@ -668,6 +669,28 @@ class AnalyticsRepository(Protocol):
         """Per subject, over the answers of marked booklets kept by ``where`` that had an AI and
         an SME mark and marks to give: how many, |AI - SME| as a percent of max summed, and
         how many differ. Never per SME (D249). Any order."""
+        ...
+
+
+class AuditLog(Protocol):
+    """The Governor's read of the college's audit events (Stage H, P42; D254). A college
+    repository. Rows come out as ``AuditRow``: there is no before/after in them and no adapter
+    reads those columns whole (D210)."""
+
+    def page(
+        self,
+        college_id: CollegeId,
+        where: AuditFilter,
+        *,
+        before: AuditCursor | None,
+        limit: int,
+    ) -> Sequence[AuditRow]:
+        """The events kept by ``where``, newest first by (time, id), at most ``limit``, those
+        strictly before the cursor when there is one (keyset paging: equal times are ordered
+        by id, so no row repeats or is skipped). Each row has the actor's name and role (or
+        system / Tarn operator), the code of the event's unit (its own unit id, or its
+        booklet's unit) and, for content events, the code of the question, paper or subject
+        (None once the item is deleted)."""
         ...
 
 

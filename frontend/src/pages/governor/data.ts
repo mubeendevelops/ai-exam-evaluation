@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api } from '../../api/client'
 import type { components } from '../../api/schema'
 
@@ -166,4 +166,50 @@ export function useWorkload() {
 /** A one-decimal percentage, or a dash when there is none. */
 export function percentText(value: number | null | undefined): string {
   return value === null || value === undefined ? '—' : `${value.toFixed(1)} %`
+}
+
+export type AuditEvent = components['schemas']['AuditEventOut']
+export type AuditOptions = components['schemas']['AuditOptionsOut']
+export type AuditGroup = AuditOptions['groups'][number]['key']
+
+/** The audit log filters (D254), kept in the URL. Empty strings mean "any"; dates are UTC. */
+export interface AuditFilter {
+  group: AuditGroup | ''
+  actor: string
+  unit_code: string
+  from: string
+  to: string
+}
+
+export function useAuditOptions() {
+  return useQuery({
+    queryKey: ['governor', 'audit', 'options'],
+    queryFn: () => must(api.GET('/api/v1/audit-events/options'), 'audit options'),
+  })
+}
+
+/** The log, newest first, 50 a page; ``fetchNextPage`` continues after the last row (keyset). */
+export function useAuditEvents(filter: AuditFilter) {
+  return useInfiniteQuery({
+    queryKey: ['governor', 'audit', 'events', filter],
+    initialPageParam: '',
+    queryFn: ({ pageParam }) =>
+      must(
+        api.GET('/api/v1/audit-events', {
+          params: {
+            query: {
+              group: filter.group || undefined,
+              actor: filter.actor || undefined,
+              unit_code: filter.unit_code || undefined,
+              from: filter.from || undefined,
+              to: filter.to || undefined,
+              before: pageParam || undefined,
+            },
+          },
+        }),
+        'audit log',
+      ),
+    getNextPageParam: (last) => last.next ?? undefined,
+    retry: false,
+  })
 }

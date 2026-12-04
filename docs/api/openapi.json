@@ -9172,6 +9172,235 @@
         ]
       }
     },
+    "/api/v1/audit-events/options": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "What the audit log filters can choose",
+        "description": "The action groups, and every account of the college plus the system and the Tarn operator, as the actor filter takes them.",
+        "operationId": "options_api_v1_audit_events_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditOptionsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/audit-events": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "The college's audit log",
+        "description": "Newest first, 50 a page. Each event: time, action in the screen's words, the actor (name and role, or the system or a Tarn operator), the unit's code and, for content events, the question's, paper's or subject's code. Never before/after, booklets, students, roll numbers, marks or notes. Continue with `next` as `before`.",
+        "operationId": "events_api_v1_audit_events_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AuditGroup"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One action group.",
+              "title": "Group"
+            },
+            "description": "One action group."
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A user's id, `system` or `operator`.",
+              "title": "Actor"
+            },
+            "description": "A user's id, `system` or `operator`."
+          },
+          {
+            "name": "unit_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A unit's code, ignoring case.",
+              "title": "Unit Code"
+            },
+            "description": "A unit's code, ignoring case."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day included (UTC).",
+              "title": "From"
+            },
+            "description": "First day included (UTC)."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day included (UTC).",
+              "title": "To"
+            },
+            "description": "Last day included (UTC)."
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The previous page's `next`.",
+              "title": "Before"
+            },
+            "description": "The previous page's `next`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditEventsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/v1/me/assignments/summary": {
       "get": {
         "tags": [
@@ -11858,6 +12087,257 @@
           "submitted_at"
         ],
         "title": "AttentionOut"
+      },
+      "AuditActorOptionOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "A user's id, `system` or `operator`: the `actor` filter."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "admin",
+                  "sme",
+                  "governor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role",
+            "description": "None for the system and the Tarn operator."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "role"
+        ],
+        "title": "AuditActorOptionOut"
+      },
+      "AuditEventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "The event's id (also the tie-breaker of the paging)."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action",
+            "description": "The action's code, for filtering and tests."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The action in the screen's words."
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "access",
+              "units",
+              "marking",
+              "content",
+              "system"
+            ],
+            "title": "Group"
+          },
+          "actor_kind": {
+            "type": "string",
+            "enum": [
+              "user",
+              "system",
+              "operator"
+            ],
+            "title": "Actor Kind"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name",
+            "description": "None for the system, a Tarn operator or a gone account."
+          },
+          "actor_role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "admin",
+                  "sme",
+                  "governor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Role"
+          },
+          "unit_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Code",
+            "description": "The unit the event concerns, if any."
+          },
+          "content_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Code",
+            "description": "The question's, paper's (exam code) or subject's code of a content event; None once the item is deleted."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "action",
+          "label",
+          "group",
+          "actor_kind",
+          "actor_id",
+          "actor_name",
+          "actor_role",
+          "unit_code",
+          "content_code"
+        ],
+        "title": "AuditEventOut",
+        "description": "One line of the log. There is no before/after, no booklet, student, roll number, mark\nor note here, by construction (D210, D254)."
+      },
+      "AuditEventsOut": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next",
+            "description": "Pass as `before` for the next page; None at the end."
+          }
+        },
+        "type": "object",
+        "required": [
+          "events",
+          "next"
+        ],
+        "title": "AuditEventsOut"
+      },
+      "AuditGroup": {
+        "type": "string",
+        "enum": [
+          "access",
+          "units",
+          "marking",
+          "content",
+          "system"
+        ],
+        "title": "AuditGroup"
+      },
+      "AuditGroupOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "access",
+              "units",
+              "marking",
+              "content",
+              "system"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "AuditGroupOut"
+      },
+      "AuditOptionsOut": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/AuditGroupOut"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "actors": {
+            "items": {
+              "$ref": "#/components/schemas/AuditActorOptionOut"
+            },
+            "type": "array",
+            "title": "Actors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups",
+          "actors"
+        ],
+        "title": "AuditOptionsOut"
       },
       "AvailabilityOut": {
         "properties": {
@@ -15198,6 +15678,7 @@
                 "view_marks",
                 "view_workload",
                 "set_pass_percent",
+                "view_audit",
                 "author_content",
                 "evaluate"
               ]

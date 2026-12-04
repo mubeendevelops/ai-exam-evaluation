@@ -44,6 +44,7 @@ def test_the_capability_table() -> None:
             Capability.RECEIVE_NOTICES,
             Capability.VIEW_WORKLOAD,  # P41 (D258)
             Capability.SET_PASS_PERCENT,  # P41 (D250, D267)
+            Capability.VIEW_AUDIT,  # P42 (D254)
         }
     )
     assert all(Capability.RECEIVE_NOTICES in caps for caps in CAPABILITIES.values())
@@ -58,7 +59,11 @@ def test_the_admin_never_sees_marks() -> None:
     assert Capability.VIEW_MARKS not in CAPABILITIES[Role.SME]
     assert Capability.VIEW_MARKS in CAPABILITIES[Role.GOVERNOR]
     # P41: the workload and the pass percentage are the Governor's alone (D258, D267).
-    for capability in (Capability.VIEW_WORKLOAD, Capability.SET_PASS_PERCENT):
+    for capability in (
+        Capability.VIEW_WORKLOAD,
+        Capability.SET_PASS_PERCENT,
+        Capability.VIEW_AUDIT,
+    ):
         assert {r for r, caps in CAPABILITIES.items() if capability in caps} == {Role.GOVERNOR}
 
 

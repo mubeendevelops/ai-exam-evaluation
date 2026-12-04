@@ -1800,6 +1800,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit-events/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the audit log filters can choose
+         * @description The action groups, and every account of the college plus the system and the Tarn operator, as the actor filter takes them.
+         */
+        get: operations["options_api_v1_audit_events_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/audit-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The college's audit log
+         * @description Newest first, 50 a page. Each event: time, action in the screen's words, the actor (name and role, or the system or a Tarn operator), the unit's code and, for content events, the question's, paper's or subject's code. Never before/after, booklets, students, roll numbers, marks or notes. Continue with `next` as `before`.
+         */
+        get: operations["events_api_v1_audit_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/assignments/summary": {
         parameters: {
             query?: never;
@@ -2491,6 +2531,110 @@ export interface components {
              * @description The latest submission (submitted only).
              */
             submitted_at: string | null;
+        };
+        /** AuditActorOptionOut */
+        AuditActorOptionOut: {
+            /**
+             * Key
+             * @description A user's id, `system` or `operator`: the `actor` filter.
+             */
+            key: string;
+            /** Name */
+            name: string;
+            /**
+             * Role
+             * @description None for the system and the Tarn operator.
+             */
+            role: ("admin" | "sme" | "governor") | null;
+        };
+        /**
+         * AuditEventOut
+         * @description One line of the log. There is no before/after, no booklet, student, roll number, mark
+         *     or note here, by construction (D210, D254).
+         */
+        AuditEventOut: {
+            /**
+             * Id
+             * Format: uuid
+             * @description The event's id (also the tie-breaker of the paging).
+             */
+            id: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Action
+             * @description The action's code, for filtering and tests.
+             */
+            action: string;
+            /**
+             * Label
+             * @description The action in the screen's words.
+             */
+            label: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "access" | "units" | "marking" | "content" | "system";
+            /**
+             * Actor Kind
+             * @enum {string}
+             */
+            actor_kind: "user" | "system" | "operator";
+            /** Actor Id */
+            actor_id: string | null;
+            /**
+             * Actor Name
+             * @description None for the system, a Tarn operator or a gone account.
+             */
+            actor_name: string | null;
+            /** Actor Role */
+            actor_role: ("admin" | "sme" | "governor") | null;
+            /**
+             * Unit Code
+             * @description The unit the event concerns, if any.
+             */
+            unit_code: string | null;
+            /**
+             * Content Code
+             * @description The question's, paper's (exam code) or subject's code of a content event; None once the item is deleted.
+             */
+            content_code: string | null;
+        };
+        /** AuditEventsOut */
+        AuditEventsOut: {
+            /** Events */
+            events: components["schemas"]["AuditEventOut"][];
+            /**
+             * Next
+             * @description Pass as `before` for the next page; None at the end.
+             */
+            next: string | null;
+        };
+        /**
+         * AuditGroup
+         * @enum {string}
+         */
+        AuditGroup: "access" | "units" | "marking" | "content" | "system";
+        /** AuditGroupOut */
+        AuditGroupOut: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "access" | "units" | "marking" | "content" | "system";
+            /** Label */
+            label: string;
+        };
+        /** AuditOptionsOut */
+        AuditOptionsOut: {
+            /** Groups */
+            groups: components["schemas"]["AuditGroupOut"][];
+            /** Actors */
+            actors: components["schemas"]["AuditActorOptionOut"][];
         };
         /** AvailabilityOut */
         AvailabilityOut: {
@@ -3858,7 +4002,7 @@ export interface components {
              * Capabilities
              * @description What this persona may do (D177); the screens show what these allow.
              */
-            capabilities: ("manage_smes" | "manage_subjects" | "manage_students" | "assign_units" | "upload_booklets" | "redistribute_units" | "request_reassignment" | "submit_units" | "return_units" | "freeze_units" | "view_overview" | "view_progress" | "view_own_work" | "receive_notices" | "view_marks" | "view_workload" | "set_pass_percent" | "author_content" | "evaluate")[];
+            capabilities: ("manage_smes" | "manage_subjects" | "manage_students" | "assign_units" | "upload_booklets" | "redistribute_units" | "request_reassignment" | "submit_units" | "return_units" | "freeze_units" | "view_overview" | "view_progress" | "view_own_work" | "receive_notices" | "view_marks" | "view_workload" | "set_pass_percent" | "view_audit" | "author_content" | "evaluate")[];
         };
         /** MergeIn */
         MergeIn: {
@@ -12682,6 +12826,113 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PassPercentOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    options_api_v1_audit_events_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditOptionsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    events_api_v1_audit_events_get: {
+        parameters: {
+            query?: {
+                /** @description One action group. */
+                group?: components["schemas"]["AuditGroup"] | null;
+                /** @description A user's id, `system` or `operator`. */
+                actor?: string | null;
+                /** @description A unit's code, ignoring case. */
+                unit_code?: string | null;
+                /** @description First day included (UTC). */
+                from?: string | null;
+                /** @description Last day included (UTC). */
+                to?: string | null;
+                /** @description The previous page's `next`. */
+                before?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEventsOut"];
                 };
             };
             /** @description Unauthorized */

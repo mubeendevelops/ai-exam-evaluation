@@ -18,6 +18,7 @@ from tarn_core.testing.fake_engines import (
 )
 from tarn_core.testing.fake_pages import FakePageCleaner, FakePageSplitter, fake_image, fake_pdf
 from tarn_core.testing.memory_analytics import MemoryAnalyticsRepository
+from tarn_core.testing.memory_audit_log import MemoryAuditLog
 from tarn_core.testing.memory_identity import (
     CountingRandom,
     FakeCipher,
@@ -99,6 +100,13 @@ class InMemory:
             jobs=self.jobs,
         )
         self.analytics = MemoryAnalyticsRepository(units=self.units)
+        self.audit_log = MemoryAuditLog(
+            audit=self.audit,
+            users=self.users,
+            units=self.units,
+            booklets=self.booklets,
+            content=self.content,
+        )
 
     @property
     def runtime(self) -> Runtime:
@@ -130,6 +138,7 @@ __all__ = [
     "HashEmbedder",
     "InMemory",
     "MemoryAnalyticsRepository",
+    "MemoryAuditLog",
     "MemoryAuditSink",
     "MemoryBlobStore",
     "MemoryBookletRepository",

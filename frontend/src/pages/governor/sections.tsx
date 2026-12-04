@@ -3,19 +3,6 @@ import ComingSoonPage from '../admin/ComingSoonPage'
 /** The Governor portal's sections that later prompts build (D247): a banner and a short empty
  * state each. */
 
-export function AuditPage() {
-  return (
-    <ComingSoonPage
-      icon="fa-solid fa-clock-rotate-left"
-      iconTone="text-purple-400"
-      title="Audit Log"
-      description="Who did what and when in the college."
-      emptyTitle="The audit log is on its way"
-      emptyText="Browsing the college's audit log comes in a later update."
-    />
-  )
-}
-
 export function ReportRequestsPage() {
   return (
     <ComingSoonPage

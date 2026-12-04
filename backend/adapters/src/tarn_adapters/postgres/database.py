@@ -15,6 +15,7 @@ from sqlalchemy.engine import make_url
 
 from tarn_adapters.postgres.analytics import PgAnalyticsRepository
 from tarn_adapters.postgres.audit import PgAuditSink
+from tarn_adapters.postgres.audit_log import PgAuditLog
 from tarn_adapters.postgres.calibrations import PgCalibrationStore
 from tarn_adapters.postgres.jobs import JobSettings, PgJobQueue
 from tarn_adapters.postgres.notifications import PgNotificationRepository
@@ -69,6 +70,7 @@ class PostgresSession:
     units: PgUnitRepository = field(init=False)
     overview: PgOverviewRepository = field(init=False)
     analytics: PgAnalyticsRepository = field(init=False)
+    audit_log: PgAuditLog = field(init=False)
     booklets: PgBookletRepository = field(init=False)
     scores: PgScoreRepository = field(init=False)
     sheets: PgResultSheetRepository = field(init=False)
@@ -87,6 +89,7 @@ class PostgresSession:
         self.units = PgUnitRepository(self.conn)
         self.overview = PgOverviewRepository(self.conn)
         self.analytics = PgAnalyticsRepository(self.conn)
+        self.audit_log = PgAuditLog(self.conn)
         self.booklets = PgBookletRepository(self.conn)
         self.scores = PgScoreRepository(self.conn)
         self.sheets = PgResultSheetRepository(self.conn)

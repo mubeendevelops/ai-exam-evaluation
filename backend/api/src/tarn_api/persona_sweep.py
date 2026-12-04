@@ -121,6 +121,9 @@ ACCESS: Mapping[tuple[str, str], Access] = {
     ("GET", "/api/v1/college/pass-percent"): _needs(C.VIEW_MARKS),
     ("PUT", "/api/v1/college/pass-percent"): _needs(C.SET_PASS_PERCENT),
     ("GET", "/api/v1/governor/workload"): _needs(C.VIEW_WORKLOAD),
+    # --- the Governor's audit log browser (P42, D254) -----------------------------------------
+    ("GET", "/api/v1/audit-events"): _needs(C.VIEW_AUDIT),
+    ("GET", "/api/v1/audit-events/options"): _needs(C.VIEW_AUDIT),
     # --- notifications: every persona's bell (P37, P39, D248); the SME's search (D228) ---------
     ("GET", "/api/v1/notifications"): _needs(C.RECEIVE_NOTICES),
     ("GET", "/api/v1/notifications/unread-count"): _needs(C.RECEIVE_NOTICES),

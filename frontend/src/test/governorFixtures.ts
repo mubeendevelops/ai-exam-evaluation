@@ -225,3 +225,38 @@ export function workloadRowOf(
     ...over,
   }
 }
+
+type AuditEvent = components['schemas']['AuditEventOut']
+
+export function auditEventOf(over: Partial<AuditEvent> = {}): AuditEvent {
+  return {
+    id: 'ev-1',
+    at: '2026-12-04T10:30:15.123456Z',
+    action: 'unit.created',
+    label: 'Unit created',
+    group: 'units',
+    actor_kind: 'user',
+    actor_id: 'admin-1',
+    actor_name: 'Admin User',
+    actor_role: 'admin',
+    unit_code: 'U-0001',
+    content_code: null,
+    ...over,
+  }
+}
+
+export const auditOptions: components['schemas']['AuditOptionsOut'] = {
+  groups: [
+    { key: 'access', label: 'Sign-in and accounts' },
+    { key: 'units', label: 'Units and uploads' },
+    { key: 'marking', label: 'Marking' },
+    { key: 'content', label: 'Content' },
+    { key: 'system', label: 'System' },
+  ],
+  actors: [
+    { key: 'admin-1', name: 'Admin User', role: 'admin' },
+    { key: 'sme-1', name: 'Asha Rao', role: 'sme' },
+    { key: 'system', name: 'System', role: null },
+    { key: 'operator', name: 'Tarn operator', role: null },
+  ],
+}

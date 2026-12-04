@@ -30,6 +30,7 @@ from tarn_core.ports.jobs import JobQueue
 from tarn_core.ports.rendering import PaperRenderer, SheetRenderer
 from tarn_core.ports.repositories import (
     AnalyticsRepository,
+    AuditLog,
     BookletRepository,
     CollegeRepository,
     ContentRepository,
@@ -47,6 +48,7 @@ from tarn_core.ports.storage import BlobStore
 from tarn_core.services._support import Runtime
 from tarn_core.services.access import AccessService, Reach, reach_of
 from tarn_core.services.analytics import AnalyticsService
+from tarn_core.services.audit_log import AuditLogService
 from tarn_core.services.auth import AccountService, AuthKit, AuthService
 from tarn_core.services.blueprints import BlueprintService
 from tarn_core.services.booklets import BookletService
@@ -114,6 +116,9 @@ class CollegeScope(Protocol):
 
     @property
     def analytics(self) -> AnalyticsRepository: ...
+
+    @property
+    def audit_log(self) -> AuditLog: ...
 
     @property
     def booklets(self) -> BookletRepository: ...
@@ -223,6 +228,10 @@ class Unit:
             users=self.scope.users,
             runtime=self.scope.runtime,
         )
+
+    @property
+    def audit_log(self) -> AuditLogService:
+        return AuditLogService(audit_log=self.scope.audit_log, users=self.scope.users)
 
     @property
     def governor(self) -> GovernorService:

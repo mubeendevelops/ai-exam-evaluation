@@ -18,6 +18,7 @@ from tarn_api.ratelimit import RateLimiter
 from tarn_api.routes import (
     accounts,
     analytics,
+    audit,
     auth,
     blueprints,
     booklets,
@@ -127,6 +128,7 @@ def create_app(
         overview,
         governor,
         analytics,
+        audit,
         me,
         notifications,
         search,

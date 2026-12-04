@@ -52,6 +52,9 @@ class Capability(StrEnum):
     SET_PASS_PERCENT = "set_pass_percent"  # noqa: S105  (a capability name)
     """The college's pass percentage (the Governor, on Analytics, P41, D250): changes figures
     read afterwards, never a mark or a frozen record."""
+    VIEW_AUDIT = "view_audit"
+    """The college's audit log: who did what, when and to which unit, never an event's
+    before/after (the Governor's Audit Log, P42, D254)."""
     VIEW_PROGRESS = "view_progress"
     """Booklets and their processing status, without marks, page images or text (D167)."""
     AUTHOR_CONTENT = "author_content"
@@ -89,7 +92,7 @@ CAPABILITIES: Mapping[Role, frozenset[Capability]] = MappingProxyType(
             }
         ),
         # The Governor portal (Stage H, D248): P39 adds what its routes check; P41
-        # view_workload and set_pass_percent; P42-P43 theirs (view_audit, request_reports).
+        # view_workload and set_pass_percent; P42 view_audit; P43 request_reports.
         Role.GOVERNOR: frozenset(
             {
                 Capability.FREEZE_UNITS,
@@ -97,6 +100,7 @@ CAPABILITIES: Mapping[Role, frozenset[Capability]] = MappingProxyType(
                 Capability.VIEW_MARKS,
                 Capability.VIEW_WORKLOAD,
                 Capability.SET_PASS_PERCENT,
+                Capability.VIEW_AUDIT,
                 Capability.RECEIVE_NOTICES,
             }
         ),

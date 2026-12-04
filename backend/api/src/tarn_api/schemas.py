@@ -105,6 +105,7 @@ CapabilityName = Literal[
     "view_marks",
     "view_workload",
     "set_pass_percent",
+    "view_audit",
     "author_content",
     "evaluate",
 ]
@@ -2041,3 +2042,51 @@ class WorkloadTotalsOut(BaseModel):
 class WorkloadOut(BaseModel):
     smes: list[WorkloadRowOut]
     totals: WorkloadTotalsOut
+
+
+# --- the Governor's audit log (P42, D254) ------------------------------------------------------
+
+
+class AuditGroupOut(BaseModel):
+    key: Literal["access", "units", "marking", "content", "system"]
+    label: str
+
+
+class AuditActorOptionOut(BaseModel):
+    key: str = Field(description="A user's id, `system` or `operator`: the `actor` filter.")
+    name: str
+    role: Literal["admin", "sme", "governor"] | None = Field(
+        description="None for the system and the Tarn operator."
+    )
+
+
+class AuditOptionsOut(BaseModel):
+    groups: list[AuditGroupOut]
+    actors: list[AuditActorOptionOut]
+
+
+class AuditEventOut(BaseModel):
+    """One line of the log. There is no before/after, no booklet, student, roll number, mark
+    or note here, by construction (D210, D254)."""
+
+    id: UUID = Field(description="The event's id (also the tie-breaker of the paging).")
+    at: datetime
+    action: str = Field(description="The action's code, for filtering and tests.")
+    label: str = Field(description="The action in the screen's words.")
+    group: Literal["access", "units", "marking", "content", "system"]
+    actor_kind: Literal["user", "system", "operator"]
+    actor_id: UUID | None
+    actor_name: str | None = Field(
+        description="None for the system, a Tarn operator or a gone account."
+    )
+    actor_role: Literal["admin", "sme", "governor"] | None
+    unit_code: str | None = Field(description="The unit the event concerns, if any.")
+    content_code: str | None = Field(
+        description="The question's, paper's (exam code) or subject's code of a content event; "
+        "None once the item is deleted."
+    )
+
+
+class AuditEventsOut(BaseModel):
+    events: list[AuditEventOut]
+    next: str | None = Field(description="Pass as `before` for the next page; None at the end.")

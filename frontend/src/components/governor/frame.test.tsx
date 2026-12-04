@@ -60,19 +60,19 @@ describe('Governor portal frame (P39, D247)', () => {
     expect(within(banner).getByText('My Profile')).toBeInTheDocument()
   })
 
-  it.each([
-    ['Audit Log', 'The audit log is on its way'],
-    ['Report Requests', 'No report requests yet'],
-  ])('shows a short empty state for %s', async (link, empty) => {
-    governorSession()
-    const user = userEvent.setup()
-    renderApp('/governor')
-    const sidebar = await screen.findByRole('navigation', { name: 'Governor sections' })
-    await user.click(within(sidebar).getByRole('link', { name: link }))
-    expect(await screen.findByRole('heading', { name: link, level: 1 })).toBeVisible()
-    expect(screen.getAllByText(new RegExp(empty)).length).toBeGreaterThan(0)
-    expect(within(screen.getByRole('banner')).getByText(link)).toBeInTheDocument()
-  })
+  it.each([['Report Requests', 'No report requests yet']])(
+    'shows a short empty state for %s',
+    async (link, empty) => {
+      governorSession()
+      const user = userEvent.setup()
+      renderApp('/governor')
+      const sidebar = await screen.findByRole('navigation', { name: 'Governor sections' })
+      await user.click(within(sidebar).getByRole('link', { name: link }))
+      expect(await screen.findByRole('heading', { name: link, level: 1 })).toBeVisible()
+      expect(screen.getAllByText(new RegExp(empty)).length).toBeGreaterThan(0)
+      expect(within(screen.getByRole('banner')).getByText(link)).toBeInTheDocument()
+    },
+  )
 
   it('shows the Sign-off page under Sign-off (P40)', async () => {
     governorSession()

@@ -258,6 +258,10 @@ CASES: Mapping[tuple[str, str], Case] = {
     ("GET", "/api/v1/college/pass-percent"): Case("own"),
     ("PUT", "/api/v1/college/pass-percent"): Case("own"),
     ("GET", "/api/v1/governor/workload"): Case("own"),
+    # The audit log browser lists the caller's college only (P42; ``test_api_audit``, and the
+    # contract on PostgreSQL as ``tarn_app``).
+    ("GET", "/api/v1/audit-events"): Case("own"),
+    ("GET", "/api/v1/audit-events/options"): Case("own"),
     # The SME's own figures: their own units in their own college (P31; ``test_api_assignments``).
     ("GET", "/api/v1/me/assignments/summary"): Case("own"),
     # Likewise My Reports (P36; ``test_api_reports``).
