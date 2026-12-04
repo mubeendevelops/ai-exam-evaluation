@@ -106,6 +106,8 @@ CapabilityName = Literal[
     "view_workload",
     "set_pass_percent",
     "view_audit",
+    "request_reports",
+    "handle_report_requests",
     "author_content",
     "evaluate",
 ]
@@ -1780,16 +1782,25 @@ NotificationKindName = Literal[
     "request_declined",
     "due_soon",
     "overdue",
+    "unit_submitted",
+    "unit_frozen",
+    "report_requested",
+    "report_initiated",
+    "report_declined",
 ]
 
 
 class NotificationOut(BaseModel):
-    """One notice (D227, D241): codes, dates and ids only; ``note`` is the admin's return note."""
+    """One notice (D227, D241, D256): codes, dates and ids only; ``note`` is the return note.
+    A notice is about a unit (``unit_id``, ``unit_code``) or, for the ``report_*`` kinds, a
+    report request (``report_request_id``, ``purpose``)."""
 
     id: UUID
     kind: NotificationKindName
-    unit_id: UUID
-    unit_code: str
+    unit_id: UUID | None
+    unit_code: str = Field(description="Empty on a report request's notice.")
+    report_request_id: UUID | None = None
+    purpose: Literal["naac", "nirf", "university", "other"] | None = None
     due_date: date | None = None
     request_id: UUID | None = None
     note: str | None = None
@@ -2048,7 +2059,7 @@ class WorkloadOut(BaseModel):
 
 
 class AuditGroupOut(BaseModel):
-    key: Literal["access", "units", "marking", "content", "system"]
+    key: Literal["access", "units", "marking", "content", "reports", "system"]
     label: str
 
 
@@ -2073,7 +2084,7 @@ class AuditEventOut(BaseModel):
     at: datetime
     action: str = Field(description="The action's code, for filtering and tests.")
     label: str = Field(description="The action in the screen's words.")
-    group: Literal["access", "units", "marking", "content", "system"]
+    group: Literal["access", "units", "marking", "content", "reports", "system"]
     actor_kind: Literal["user", "system", "operator"]
     actor_id: UUID | None
     actor_name: str | None = Field(
@@ -2090,3 +2101,61 @@ class AuditEventOut(BaseModel):
 class AuditEventsOut(BaseModel):
     events: list[AuditEventOut]
     next: str | None = Field(description="Pass as `before` for the next page; None at the end.")
+
+
+# --- report requests (P43, D255) -------------------------------------------------------------
+
+ReportPurposeName = Literal["naac", "nirf", "university", "other"]
+ReportStateName = Literal["requested", "initiated", "declined", "withdrawn"]
+
+
+class ReportRequestIn(_In):
+    title: str = Field(min_length=1, max_length=120)
+    purpose: ReportPurposeName
+    scope: str = Field(
+        min_length=1, max_length=500, description="What the report covers: subjects, exams."
+    )
+    period_from: date
+    period_to: date
+    needed_by: date | None = None
+    note: str = Field(default="", max_length=500)
+
+
+class ReportVersionIn(_In):
+    expected_version: int = Field(ge=1, description="The version the request was loaded at.")
+
+
+class ReportInitiateIn(ReportVersionIn):
+    passed_to_name: str = Field(
+        min_length=1, max_length=120, description="Who the filing was passed to (a name)."
+    )
+    passed_to_role: str | None = Field(default=None, max_length=120)
+
+
+class ReportDeclineIn(ReportVersionIn):
+    note: str = Field(min_length=1, max_length=500)
+
+
+class ReportPersonOut(BaseModel):
+    id: UUID
+    name: str
+
+
+class ReportRequestOut(BaseModel):
+    id: UUID
+    title: str
+    purpose: ReportPurposeName
+    scope: str
+    period_from: date
+    period_to: date
+    needed_by: date | None
+    note: str
+    state: ReportStateName
+    requested_by: ReportPersonOut
+    requested_at: datetime
+    passed_to_name: str | None = Field(description="Initiated: who the filing was passed to.")
+    passed_to_role: str | None
+    decline_note: str | None = Field(description="Declined: the admin's note.")
+    closed_by: ReportPersonOut | None
+    closed_at: datetime | None
+    version: int

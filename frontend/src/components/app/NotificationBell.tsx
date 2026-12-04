@@ -7,6 +7,7 @@ import {
   useNotifications,
   useUnreadCount,
   type Notice,
+  type Portal,
 } from './notifications'
 
 const ICONS: Record<Notice['kind'], string> = {
@@ -17,6 +18,11 @@ const ICONS: Record<Notice['kind'], string> = {
   request_declined: 'fa-solid fa-circle-xmark text-red-300',
   due_soon: 'fa-solid fa-hourglass-half text-amber-300',
   overdue: 'fa-solid fa-triangle-exclamation text-red-300',
+  unit_submitted: 'fa-solid fa-inbox text-cyan-300',
+  unit_frozen: 'fa-solid fa-stamp text-emerald-300',
+  report_requested: 'fa-solid fa-file-signature text-purple-300',
+  report_initiated: 'fa-solid fa-file-circle-check text-emerald-300',
+  report_declined: 'fa-solid fa-file-circle-xmark text-red-300',
 }
 
 function when(iso: string, now: number): string {
@@ -29,9 +35,11 @@ function when(iso: string, now: number): string {
   return days === 1 ? 'yesterday' : `${days} days ago`
 }
 
-/** The SME header's bell (P37, D227): the unread count, polled every minute while the tab is
- * shown, and a panel of the latest notices; each opens its unit and is marked read. */
-export function NotificationBell() {
+/** A portal header's bell (the SME's since P37, D227; the admin's and the Governor's since P43,
+ * D256): the unread count, polled every minute while the tab is shown, and a panel of the latest
+ * notices; each opens its unit or the report requests in the person's own portal and is marked
+ * read. */
+export function NotificationBell({ portal = 'sme' }: { portal?: Portal }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -69,7 +77,7 @@ export function NotificationBell() {
   const choose = (notice: Notice) => {
     if (!notice.read_at) mark.mutate(notice.id)
     setOpen(false)
-    void navigate(targetOf(notice))
+    void navigate(targetOf(notice, portal))
   }
 
   return (
@@ -134,7 +142,7 @@ export function NotificationBell() {
                       <span
                         className={`block text-xs ${notice.read_at ? 'text-gray-400' : 'text-gray-100'}`}
                       >
-                        {sentenceOf(notice, today)}
+                        {sentenceOf(notice, today, portal)}
                       </span>
                       <span className="mt-0.5 block text-[10px] text-gray-500">
                         {when(notice.created_at, now)}

@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { matchPath, useLocation } from 'react-router'
+import { NotificationBell } from '../app/NotificationBell'
 import { PortalLayout, type PortalGroup } from '../app/PortalLayout'
 
 /** The Governor portal's sidebar (D247): no mock exists, so the order follows the business
- * architecture; the sections not built yet show a short empty state (P40-P43). */
+ * architecture (P39-P43). */
 export const governorGroups: readonly PortalGroup[] = [
   {
     label: 'Oversight',
@@ -30,21 +31,6 @@ export function governorTitleOf(pathname: string): string {
   return TITLES.find(([path]) => matchPath(path, pathname))?.[1] ?? 'Dashboard'
 }
 
-/** The bell until the Governor's notices come (P43, D256, D260). */
-function BellPlaceholder() {
-  return (
-    <button
-      type="button"
-      disabled
-      aria-label="Notifications"
-      title="Notices of submitted units and report requests come in a later update."
-      className="rounded-lg p-2 text-gray-500"
-    >
-      <i className="fa-solid fa-bell" aria-hidden="true" />
-    </button>
-  )
-}
-
 /** The Governor portal frame (P39, D247), on the shared `PortalLayout`. */
 export function GovernorLayout({
   onProfile,
@@ -63,7 +49,7 @@ export function GovernorLayout({
       portalName="Governor Portal"
       title={governorTitleOf(location.pathname)}
       roleLine="Governor"
-      tools={<BellPlaceholder />}
+      tools={<NotificationBell portal="governor" />}
       onProfile={onProfile}
       onRecoveryCodes={onRecoveryCodes}
     >

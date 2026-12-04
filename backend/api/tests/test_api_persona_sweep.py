@@ -15,7 +15,13 @@ from tarn_api import persona_sweep
 from tarn_api.app import create_app
 from tarn_api.persona_sweep import ACCESS, MARKS_AND_TEXT, PERSONAS, checked, unclassified
 from tarn_api.security import ROLE_REFUSED
-from tarn_api.tenancy_sweep import A_INSTITUTION, World, build_world, login
+from tarn_api.tenancy_sweep import (
+    A_INSTITUTION,
+    World,
+    add_report_request,
+    build_world,
+    login,
+)
 from tarn_api.testing import MemoryBackends
 from tarn_core.domain.personas import CAPABILITIES, Capability
 from tarn_core.domain.tenancy import Role
@@ -54,6 +60,7 @@ def sweep() -> Iterator[tuple[World, dict[str, dict[str, str]]]]:
             "sme": w.a,
             "governor": login(client, A_INSTITUTION, GOVERNOR),
         }
+        add_report_request(w, personas["governor"])
         yield w, personas
 
 
@@ -79,6 +86,7 @@ def test_the_sweep_table_is_the_core_capability_table() -> None:
             Capability.VIEW_WORKLOAD,  # P41 (D258)
             Capability.SET_PASS_PERCENT,  # P41 (D250, D267)
             Capability.VIEW_AUDIT,  # P42 (D254)
+            Capability.REQUEST_REPORTS,  # P43 (D255)
         }
     )
 

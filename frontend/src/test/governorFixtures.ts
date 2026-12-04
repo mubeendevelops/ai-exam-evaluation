@@ -66,6 +66,8 @@ export function governorSession(extra: Parameters<typeof mockApi>[0] = {}) {
     'GET /api/v1/health': { json: healthy },
     'GET /api/v1/governor/summary': { json: governorSummaryOf() },
     'GET /api/v1/units': { json: [] },
+    'GET /api/v1/notifications/unread-count': { json: { unread: 0 } },
+    'GET /api/v1/report-requests': { json: [] },
     ...extra,
   })
 }

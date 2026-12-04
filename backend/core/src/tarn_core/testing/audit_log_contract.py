@@ -132,6 +132,12 @@ def build(mem: Backend, svc: Services, college: CollegeFixture, clock: FixedCloc
         after={"note": SECRETS[1]},
     )
     say(admin, AuditAction.UNIT_SUBMITTED, after={"unit_id": str(UUID(int=0xBAD))})
+    # A report request answered (P43): its own group, no unit.
+    say(
+        admin,
+        AuditAction.REPORT_DECLINED,
+        after={"request_id": str(UUID(int=0xBEE)), "purpose": "naac", "note_given": True},
+    )
     last_day = clock.now().date()
     return Scenario(
         college=college,

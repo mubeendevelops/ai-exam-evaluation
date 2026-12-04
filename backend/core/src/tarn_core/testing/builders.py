@@ -54,6 +54,7 @@ from tarn_core.ports.repositories import (
     ContentRepository,
     EntitlementRepository,
     NotificationRepository,
+    ReportRequestRepository,
     ResultSheetRepository,
     ScoreRepository,
     StudentRepository,
@@ -73,6 +74,7 @@ from tarn_core.services.notifications import NotificationService
 from tarn_core.services.question_bank import QuestionBankService
 from tarn_core.services.question_usage import QuestionUsageService
 from tarn_core.services.reminders import ReminderSweep
+from tarn_core.services.report_requests import ReportRequestService
 from tarn_core.services.scoring import ScoringService
 from tarn_core.services.search import SearchService
 from tarn_core.services.subjects import SubjectService
@@ -113,6 +115,8 @@ class Backend(Protocol):
     def jobs(self) -> JobQueue: ...
     @property
     def notifications(self) -> NotificationRepository: ...
+    @property
+    def report_requests(self) -> ReportRequestRepository: ...
     @property
     def runtime(self) -> Runtime: ...
 
@@ -363,6 +367,7 @@ class Services:
     notifications: NotificationService
     search: SearchService
     reminders: ReminderSweep
+    report_requests: ReportRequestService
 
 
 def make_services(
@@ -460,6 +465,13 @@ def make_services(
             units=mem.units,
             users=mem.users,
             content=mem.content,
+            notifications=mem.notifications,
+            mailer=mailer,
+            runtime=rt,
+        ),
+        report_requests=ReportRequestService(
+            requests=mem.report_requests,
+            users=mem.users,
             notifications=mem.notifications,
             mailer=mailer,
             runtime=rt,

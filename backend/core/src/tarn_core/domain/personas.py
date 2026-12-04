@@ -41,7 +41,7 @@ class Capability(StrEnum):
     (My Assignments, P31; My Reports, P36; D216). Counts of their own units only."""
     RECEIVE_NOTICES = "receive_notices"
     """The bell: one's own notices, the unread count, marking them read (P37, D241; every
-    persona since P39, D248). The admin's and the Governor's kinds come in P43 (D256)."""
+    persona since P39, D248); the admin's and the Governor's kinds since P43 (D256)."""
     VIEW_MARKS = "view_marks"
     """Marks of submitted and frozen units and the college's figures from frozen records: the
     Governor's dashboard (P39), review (P40) and analytics (P41; D248, D249). **Never the
@@ -55,6 +55,12 @@ class Capability(StrEnum):
     VIEW_AUDIT = "view_audit"
     """The college's audit log: who did what, when and to which unit, never an event's
     before/after (the Governor's Audit Log, P42, D254)."""
+    REQUEST_REPORTS = "request_reports"
+    """Ask the admin to file a report for an external body, follow it, withdraw it while it
+    waits (the Governor's Report Requests, P43, D255)."""
+    HANDLE_REPORT_REQUESTS = "handle_report_requests"
+    """Answer the Governor's report requests: mark one initiated (passed to whom) or decline
+    it with a note (the admin's Audit & External Reports, P43, D255)."""
     VIEW_PROGRESS = "view_progress"
     """Booklets and their processing status, without marks, page images or text (D167)."""
     AUTHOR_CONTENT = "author_content"
@@ -78,6 +84,7 @@ CAPABILITIES: Mapping[Role, frozenset[Capability]] = MappingProxyType(
                 Capability.VIEW_OVERVIEW,
                 Capability.VIEW_PROGRESS,
                 Capability.RECEIVE_NOTICES,
+                Capability.HANDLE_REPORT_REQUESTS,
             }
         ),
         Role.SME: frozenset(
@@ -102,6 +109,7 @@ CAPABILITIES: Mapping[Role, frozenset[Capability]] = MappingProxyType(
                 Capability.SET_PASS_PERCENT,
                 Capability.VIEW_AUDIT,
                 Capability.RECEIVE_NOTICES,
+                Capability.REQUEST_REPORTS,
             }
         ),
     }

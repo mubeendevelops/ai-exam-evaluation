@@ -22,19 +22,18 @@ from tarn_core.domain.overview import (
     pooled,
 )
 from tarn_core.domain.personas import Capability
+from tarn_core.domain.report_request import ReportRequestState
 from tarn_core.ids import CollegeId, UnitId, UserId
 from tarn_core.ports.repositories import (
     AnalyticsRepository,
     CollegeRepository,
     ContentRepository,
     OverviewRepository,
+    ReportRequestRepository,
     UserRepository,
 )
 from tarn_core.services._support import Runtime
 from tarn_core.services.access import require
-
-OPEN_REPORT_REQUESTS_UNTIL_P43 = 0
-"""Report requests come in P43 (D255); until then the dashboard shows none."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -64,6 +63,7 @@ class GovernorSummary:
     pass_rate: Decimal | None
     pass_percent: int
     open_report_requests: int
+    """Report requests the admin has not answered yet (P43)."""
     attention: Sequence[AttentionRow]
 
 
@@ -89,8 +89,10 @@ class GovernorService:
         users: UserRepository,
         content: ContentRepository,
         runtime: Runtime,
+        report_requests: ReportRequestRepository,
     ) -> None:
         self._overview = overview
+        self._report_requests = report_requests
         self._analytics = analytics
         self._colleges = colleges
         self._users = users
@@ -115,7 +117,9 @@ class GovernorService:
             mean_percent=marks.mean_percent,
             pass_rate=marks.pass_rate,
             pass_percent=pass_percent,
-            open_report_requests=OPEN_REPORT_REQUESTS_UNTIL_P43,
+            open_report_requests=self._report_requests.count(
+                college_id, ReportRequestState.REQUESTED
+            ),
             attention=self._attention(college_id, today),
         )
 

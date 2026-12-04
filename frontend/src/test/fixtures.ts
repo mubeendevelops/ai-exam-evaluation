@@ -21,6 +21,7 @@ export function userOf(overrides: Partial<User> = {}): User {
 export const CAPABILITIES: Record<User['role'], Me['capabilities']> = {
   admin: [
     'assign_units',
+    'handle_report_requests',
     'manage_smes',
     'manage_students',
     'manage_subjects',
@@ -42,6 +43,7 @@ export const CAPABILITIES: Record<User['role'], Me['capabilities']> = {
   governor: [
     'freeze_units',
     'receive_notices',
+    'request_reports',
     'return_units',
     'set_pass_percent',
     'view_marks',

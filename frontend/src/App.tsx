@@ -8,7 +8,7 @@ import SmeDirectoryPage from './pages/admin/SmeDirectoryPage'
 import RedistributePage from './pages/admin/RedistributePage'
 import { OverviewPage } from './pages/admin/OverviewPage'
 import { ProgressPage } from './pages/admin/ProgressPage'
-import { ReportsPage as AdminReportsPage } from './pages/admin/sections'
+import AdminReportsPage from './pages/admin/ReportsPage'
 import StudentsPage from './pages/admin/StudentsPage'
 import UnitDetailPage from './pages/admin/UnitDetailPage'
 import UnitsPage from './pages/admin/UnitsPage'
@@ -20,7 +20,7 @@ import UnitReviewPage from './pages/governor/UnitReviewPage'
 import GovernorProfilePage from './pages/governor/ProfilePage'
 import AnalyticsPage from './pages/governor/AnalyticsPage'
 import AuditPage from './pages/governor/AuditPage'
-import { ReportRequestsPage } from './pages/governor/sections'
+import ReportRequestsPage from './pages/governor/ReportRequestsPage'
 import WorkloadPage from './pages/governor/WorkloadPage'
 import LandingPage from './pages/LandingPage'
 import RecoverPage from './pages/RecoverPage'
@@ -100,7 +100,7 @@ export default function App() {
             </Route>
           </Route>
           {/* The Governor portal (Stage H, P39, D247); Sign-off and the unit review since P40;
-              Analytics and SME Workload since P41. */}
+              Analytics and SME Workload since P41; the audit log P42; report requests P43. */}
           <Route element={<RequireCapability capability="view_marks" />}>
             <Route path="governor">
               <Route index element={<GovernorDashboardPage />} />

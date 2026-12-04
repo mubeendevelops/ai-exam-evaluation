@@ -65,6 +65,7 @@ def _governor_service(mem: InMemory) -> GovernorService:
         users=mem.users,
         content=mem.content,
         runtime=mem.runtime,
+        report_requests=mem.report_requests,
     )
 
 

@@ -20,6 +20,7 @@ from tarn_adapters.postgres.calibrations import PgCalibrationStore
 from tarn_adapters.postgres.jobs import JobSettings, PgJobQueue
 from tarn_adapters.postgres.notifications import PgNotificationRepository
 from tarn_adapters.postgres.overview import PgOverviewRepository
+from tarn_adapters.postgres.report_requests import PgReportRequestRepository
 from tarn_adapters.postgres.repositories import (
     PgBookletRepository,
     PgCollegeRepository,
@@ -75,6 +76,7 @@ class PostgresSession:
     scores: PgScoreRepository = field(init=False)
     sheets: PgResultSheetRepository = field(init=False)
     notifications: PgNotificationRepository = field(init=False)
+    report_requests: PgReportRequestRepository = field(init=False)
     audit: PgAuditSink = field(init=False)
     jobs: PgJobQueue = field(init=False)
     calibrations: PgCalibrationStore = field(init=False)
@@ -94,6 +96,7 @@ class PostgresSession:
         self.scores = PgScoreRepository(self.conn)
         self.sheets = PgResultSheetRepository(self.conn)
         self.notifications = PgNotificationRepository(self.conn)
+        self.report_requests = PgReportRequestRepository(self.conn)
         self.audit = PgAuditSink(self.conn)
         self.jobs = PgJobQueue(self.conn, self.job_settings)
         self.calibrations = PgCalibrationStore(self.conn)

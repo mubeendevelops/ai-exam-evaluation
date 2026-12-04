@@ -47,7 +47,7 @@ describe('admin portal shell', () => {
     const sidebar = await screen.findByRole('navigation', { name: 'Admin sections' })
     const empty: [string, string][] = [
       ['SME Progress Reports', 'No progress to report yet'],
-      ['Audit & External Reports', 'Reports come later'],
+      ['Audit & External Reports', 'No report requests'],
     ]
     for (const [link, text] of empty) {
       await user.click(within(sidebar).getByRole('link', { name: link }))

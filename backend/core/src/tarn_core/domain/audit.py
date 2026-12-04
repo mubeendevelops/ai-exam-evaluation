@@ -88,6 +88,11 @@ class AuditAction(StrEnum):
     UNIT_RETURNED = "unit.returned"
     UNIT_FROZEN = "unit.frozen"
     CONTENT_DELETED = "content.deleted"  # kind, id and rows removed only (D166)
+    # Report requests (P43, D255): ids, purpose and whether a note was given; never the text
+    REPORT_REQUESTED = "report.requested"
+    REPORT_INITIATED = "report.initiated"
+    REPORT_DECLINED = "report.declined"
+    REPORT_WITHDRAWN = "report.withdrawn"
     # College settings (P19)
     COLLEGE_LLM_SCORING_SET = "college.llm_scoring_set"  # a Tarn operator switches the flag
     COLLEGE_PASS_PERCENT_SET = "college.pass_percent_set"  # noqa: S105  (the Governor, P41)

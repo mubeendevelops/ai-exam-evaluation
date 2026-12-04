@@ -7,6 +7,7 @@ import { GovernorLayout } from '../governor/GovernorLayout'
 import { SmeLayout } from '../sme/SmeLayout'
 import { Badge, TabNav, ToastProvider, type TabItem } from '../ui'
 import { AppFooter } from './AppFooter'
+import { NotificationBell } from './NotificationBell'
 import { ProfileModal } from './ProfileModal'
 import { RecoveryCodesModal } from './RecoveryCodesModal'
 import { StatusPill } from './StatusPill'
@@ -102,6 +103,8 @@ export function AppShell() {
 
               <div className="flex items-center space-x-4">
                 <StatusPill />
+                {/* The admin's bell (P43, D256): the admin frame's header is this top bar. */}
+                {can(me, 'handle_report_requests') && <NotificationBell portal="admin" />}
                 <UserMenu
                   onProfile={() => setDialog('profile')}
                   onRecoveryCodes={() => setDialog('codes')}

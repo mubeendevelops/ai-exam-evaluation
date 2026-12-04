@@ -13,9 +13,12 @@ from tarn_adapters.stages import LocalStageRunner
 from tarn_adapters.testing import scripted_stages
 from tarn_api.app import create_app
 from tarn_api.tenancy_sweep import (
+    A_GOVERNOR,
+    A_INSTITUTION,
     B_INSTITUTION,
     CASES,
     World,
+    add_report_request,
     build_world,
     call,
     invite_with_another_colleges_subject,
@@ -60,9 +63,18 @@ def sweep() -> Iterator[tuple[World, MemoryBackends]]:
     AuthWorld(mem).auth.accept_invite(
         tenant.college_id, mem.mailer.last_token(B_GOVERNOR), DEV_PASSWORD
     )
+    a_tenant = mem.identity.find_tenant(A_INSTITUTION)
+    assert a_tenant is not None
+    AuthWorld(mem).accounts.invite_governor(
+        a_tenant.college_id, display_name="A Governor", email=A_GOVERNOR, operator="sweep"
+    )
+    AuthWorld(mem).auth.accept_invite(
+        a_tenant.college_id, mem.mailer.last_token(A_GOVERNOR), DEV_PASSWORD
+    )
     with TestClient(app) as client:
         world = build_world(client, process)
         world.b_governor = login(client, B_INSTITUTION, B_GOVERNOR)
+        add_report_request(world, login(client, A_INSTITUTION, A_GOVERNOR))
         yield world, backends
 
 

@@ -18,6 +18,7 @@ const GROUP_TONE: Record<AuditGroup, Tone> = {
   units: 'cyan',
   marking: 'emerald',
   content: 'amber',
+  reports: 'purple',
   system: 'gray',
 }
 

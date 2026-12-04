@@ -131,12 +131,3 @@ describe('SME Progress Reports', () => {
     expect(await screen.findByText(/Could not load the report/)).toBeInTheDocument()
   })
 })
-
-describe('Audit & External Reports', () => {
-  it('says reports come later and builds nothing', async () => {
-    adminSession()
-    renderApp('/admin/reports')
-    expect(await screen.findByRole('heading', { name: 'Reports come later' })).toBeInTheDocument()
-    expect(screen.getByText(/Nothing has been generated or sent/)).toBeInTheDocument()
-  })
-})

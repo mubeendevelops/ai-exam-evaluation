@@ -30,10 +30,12 @@ from tarn_api.persona_sweep import ACCESS, PERSONAS, checked
 from tarn_api.security import ROLE_REFUSED
 from tarn_api.sme_journey import SmeJourney
 from tarn_api.tenancy_sweep import (
+    A_GOVERNOR,
     A_INSTITUTION,
     B_INSTITUTION,
     CASES,
     World,
+    add_report_request,
     build_world,
     call,
     login,
@@ -218,6 +220,7 @@ def test_o7_the_application_role_can_still_name_another_college(stack: Stack) ->
 def world(stack: Stack, journey: dict[str, Any]) -> World:
     built = build_world(stack.client, stack.process)
     built.b_governor = stack.governor(B_INSTITUTION, "governor@demo-eng.example.test")
+    add_report_request(built, stack.governor(A_INSTITUTION, A_GOVERNOR))
     return built
 
 
@@ -294,7 +297,17 @@ def test_sme_portal_journey_on_postgres(tmp_path_factory: pytest.TempPathFactory
             kinds = conn.execute(
                 "SELECT kind FROM notifications WHERE college_id = %s ORDER BY kind", (college,)
             ).fetchall()
-            assert [k for (k,) in kinds] == ["assigned", "assigned", "request_done"]
+            # P43: the submission told the Governor and the admin, the freeze the admin and
+            # the SME.
+            assert [k for (k,) in kinds] == [
+                "assigned",
+                "assigned",
+                "request_done",
+                "unit_frozen",
+                "unit_frozen",
+                "unit_submitted",
+                "unit_submitted",
+            ]
         for booklet in result["booklets"]:
             sheet = BlobKey(f"college/{college}/booklet/{booklet}/sheets/v1.pdf")
             assert s.backends._blobs.get(sheet).startswith(b"%PDF")
@@ -311,6 +324,7 @@ def personas(
     with open_stack(tmp_path_factory.mktemp("keys")) as s:
         governor = s.governor(A_INSTITUTION, "governor@demo-com.example.test")
         w = build_world(s.client, s.process)
+        add_report_request(w, governor)
         yield w, {"admin": w.a_admin, "sme": w.a, "governor": governor}
 
 

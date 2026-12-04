@@ -45,10 +45,12 @@ def test_the_capability_table() -> None:
             Capability.VIEW_WORKLOAD,  # P41 (D258)
             Capability.SET_PASS_PERCENT,  # P41 (D250, D267)
             Capability.VIEW_AUDIT,  # P42 (D254)
+            Capability.REQUEST_REPORTS,  # P43 (D255)
         }
     )
     assert all(Capability.RECEIVE_NOTICES in caps for caps in CAPABILITIES.values())
     assert Capability.VIEW_OWN_WORK in sme and Capability.VIEW_OWN_WORK not in admin  # P31
+    assert Capability.HANDLE_REPORT_REQUESTS in admin  # P43 (D255)
     assert {c for caps in CAPABILITIES.values() for c in caps} == set(Capability)
 
 

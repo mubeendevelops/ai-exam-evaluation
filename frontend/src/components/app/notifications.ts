@@ -4,7 +4,6 @@ import { api } from '../../api/client'
 import type { components } from '../../api/schema'
 
 export type Notice = components['schemas']['NotificationOut']
-export type SearchResults = components['schemas']['SearchOut']
 
 /** How often the bell asks for the unread count while the tab is visible (P37). */
 export const POLL_MS = 60_000
@@ -69,9 +68,35 @@ export function useMarkRead() {
   })
 }
 
-/** Where a notice leads: the unit while it is still the SME's, My Assignments otherwise. */
-export function targetOf(notice: Notice): string {
+/** Whose bell a notice is in: the SME's, the admin's or the Governor's (P37, P43). */
+export type Portal = 'sme' | 'admin' | 'governor'
+
+const PURPOSES: Record<NonNullable<Notice['purpose']>, string> = {
+  naac: 'NAAC',
+  nirf: 'NIRF',
+  university: 'university',
+  other: '',
+}
+
+/** "a NAAC report", "a report" (the purpose "other" names none). */
+function aReport(notice: Notice): string {
+  const purpose = notice.purpose ? PURPOSES[notice.purpose] : ''
+  return purpose ? `a ${purpose} report` : 'a report'
+}
+
+/** Where a notice leads: the unit or the report requests in the person's own portal; for an
+ * SME, the unit while it is still theirs, My Assignments otherwise. */
+export function targetOf(notice: Notice, portal: Portal = 'sme'): string {
   switch (notice.kind) {
+    case 'report_requested':
+    case 'report_initiated':
+    case 'report_declined':
+      return portal === 'governor' ? '/governor/reports' : '/admin/reports'
+    case 'unit_submitted':
+    case 'unit_frozen':
+      if (portal === 'admin') return `/admin/upload/units/${notice.unit_id}`
+      if (portal === 'governor') return `/governor/units/${notice.unit_id}`
+      return `/sme/units/${notice.unit_id}`
     case 'transferred_away':
     case 'request_done':
       return '/sme'
@@ -93,9 +118,23 @@ function dueIn(due: string | null | undefined, today: string): string {
 }
 
 /** The notice as a sentence. ``today`` is the UTC date (due dates are UTC dates, D209). */
-export function sentenceOf(notice: Notice, today: string): string {
+export function sentenceOf(notice: Notice, today: string, portal: Portal = 'sme'): string {
   const unit = notice.unit_code
   switch (notice.kind) {
+    case 'unit_submitted':
+      return portal === 'governor'
+        ? `Unit ${unit} was submitted and waits for your sign-off.`
+        : `Unit ${unit} was submitted to the Governor.`
+    case 'unit_frozen':
+      return portal === 'sme'
+        ? `Unit ${unit} was frozen and signed off by the Governor.`
+        : `Unit ${unit} was frozen and signed off.`
+    case 'report_requested':
+      return `The Governor asked for ${aReport(notice)}.`
+    case 'report_initiated':
+      return `Your request for ${aReport(notice)} was initiated by the admin.`
+    case 'report_declined':
+      return `Your request for ${aReport(notice)} was declined. The note is under Report Requests.`
     case 'assigned':
       return `Unit ${unit} was assigned to you${notice.due_date ? `, due ${notice.due_date}` : ''}.`
     case 'transferred_away':
@@ -111,19 +150,4 @@ export function sentenceOf(notice: Notice, today: string): string {
     case 'overdue':
       return `Unit ${unit} is overdue: it was due ${notice.due_date ?? ''}.`
   }
-}
-
-export function useSearch(text: string) {
-  const q = text.trim()
-  return useQuery({
-    queryKey: ['search', q],
-    enabled: q.length >= 2 && q.length <= 80,
-    queryFn: async () => {
-      const { data } = await api.GET('/api/v1/search', { params: { query: { q } } })
-      if (!data) throw new Error('search unavailable')
-      return data
-    },
-    staleTime: 30_000,
-    retry: false,
-  })
 }

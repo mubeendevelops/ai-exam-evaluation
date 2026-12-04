@@ -30,6 +30,7 @@ from tarn_core.testing.memory_identity import (
 )
 from tarn_core.testing.memory_notifications import MemoryNotificationRepository
 from tarn_core.testing.memory_overview import MemoryOverviewRepository
+from tarn_core.testing.memory_report_requests import MemoryReportRequestRepository
 from tarn_core.testing.memory_repositories import (
     MemoryBookletRepository,
     MemoryCollegeRepository,
@@ -91,6 +92,7 @@ class InMemory:
         self.scores = MemoryScoreRepository(self.log)
         self.sheets = MemoryResultSheetRepository(self.log)
         self.notifications = MemoryNotificationRepository(self.log)
+        self.report_requests = MemoryReportRequestRepository(self.log)
         self.overview = MemoryOverviewRepository(
             users=self.users,
             units=self.units,
@@ -153,6 +155,7 @@ __all__ = [
     "MemoryOverviewRepository",
     "MemoryPageSource",
     "MemoryQueueHarness",
+    "MemoryReportRequestRepository",
     "MemoryResultSheetRepository",
     "MemoryScoreRepository",
     "MemoryStudentRepository",

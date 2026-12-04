@@ -59,6 +59,7 @@ from tarn_core.domain.overview import (
     UnitCounts,
     UnitProgress,
 )
+from tarn_core.domain.report_request import ReportRequest, ReportRequestState
 from tarn_core.domain.reports import Quarter, ReportCounts
 from tarn_core.domain.review import Amendment, BookletLock, RegionEdit, ResultSheet, Review
 from tarn_core.domain.scoring import AnswerScore, SentenceVector
@@ -83,6 +84,7 @@ from tarn_core.ids import (
     NotificationId,
     PageId,
     QuestionId,
+    ReportRequestId,
     SegmentId,
     StudentId,
     SubjectId,
@@ -720,4 +722,25 @@ class NotificationRepository(Protocol):
 
     def mark_all_read(self, college_id: CollegeId, user_id: UserId, at: datetime) -> int:
         """Marks every unread notice of the user read; how many were."""
+        ...
+
+
+class ReportRequestRepository(Protocol):
+    """The Governor's report requests (P43, D255). A college repository; another college's
+    request is not found."""
+
+    def get(self, college_id: CollegeId, request_id: ReportRequestId) -> ReportRequest: ...
+
+    def list(
+        self, college_id: CollegeId, *, state: ReportRequestState | None = None
+    ) -> Sequence[ReportRequest]:
+        """Oldest first."""
+        ...
+
+    def count(self, college_id: CollegeId, state: ReportRequestState) -> int: ...
+
+    def save(self, college_id: CollegeId, request: ReportRequest) -> None:
+        """Insert a new request (version 1), or record how a waiting one was answered or
+        withdrawn: ``request.version`` must be one more than the stored version and the stored
+        request still waiting (``StaleWriteError`` otherwise)."""
         ...

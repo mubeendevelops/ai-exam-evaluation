@@ -84,6 +84,8 @@ def test_the_seed_left_one_assigned_notice_per_unit(demo: Demo) -> None:
         "returned_by",
         "created_at",
         "read_at",
+        "report_request_id",
+        "purpose",
     }
     assert demo.get(f"{NOTICES}/unread-count", demo.suresh) == {"unread": page["unread"]}
 

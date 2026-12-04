@@ -1888,7 +1888,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * My notifications (SME)
+         * My notifications
          * @description Newest first, paged, with the total and unread counts.
          */
         get: operations["list_notifications_api_v1_notifications_get"];
@@ -1945,6 +1945,92 @@ export interface paths {
         put?: never;
         /** Mark all my notifications read */
         post: operations["mark_all_read_api_v1_notifications_read_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The college's report requests: waiting ones first, then the newest */
+        get: operations["list_requests_api_v1_report_requests_get"];
+        put?: never;
+        /** Ask the admin to file a report (Governor) */
+        post: operations["create_api_v1_report_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-requests/{report_request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One report request */
+        get: operations["get_api_v1_report_requests__report_request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-requests/{report_request_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Take back a waiting request (Governor) */
+        post: operations["withdraw_api_v1_report_requests__report_request_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-requests/{report_request_id}/initiate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record that the filing was passed to someone (admin) */
+        post: operations["initiate_api_v1_report_requests__report_request_id__initiate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/report-requests/{report_request_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a request with a note (admin) */
+        post: operations["decline_api_v1_report_requests__report_request_id__decline_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2578,7 +2664,7 @@ export interface components {
              * Group
              * @enum {string}
              */
-            group: "access" | "units" | "marking" | "content" | "system";
+            group: "access" | "units" | "marking" | "content" | "reports" | "system";
             /**
              * Actor Kind
              * @enum {string}
@@ -2618,14 +2704,14 @@ export interface components {
          * AuditGroup
          * @enum {string}
          */
-        AuditGroup: "access" | "units" | "marking" | "content" | "system";
+        AuditGroup: "access" | "units" | "marking" | "content" | "reports" | "system";
         /** AuditGroupOut */
         AuditGroupOut: {
             /**
              * Key
              * @enum {string}
              */
-            key: "access" | "units" | "marking" | "content" | "system";
+            key: "access" | "units" | "marking" | "content" | "reports" | "system";
             /** Label */
             label: string;
         };
@@ -4002,7 +4088,7 @@ export interface components {
              * Capabilities
              * @description What this persona may do (D177); the screens show what these allow.
              */
-            capabilities: ("manage_smes" | "manage_subjects" | "manage_students" | "assign_units" | "upload_booklets" | "redistribute_units" | "request_reassignment" | "submit_units" | "return_units" | "freeze_units" | "view_overview" | "view_progress" | "view_own_work" | "receive_notices" | "view_marks" | "view_workload" | "set_pass_percent" | "view_audit" | "author_content" | "evaluate")[];
+            capabilities: ("manage_smes" | "manage_subjects" | "manage_students" | "assign_units" | "upload_booklets" | "redistribute_units" | "request_reassignment" | "submit_units" | "return_units" | "freeze_units" | "view_overview" | "view_progress" | "view_own_work" | "receive_notices" | "view_marks" | "view_workload" | "set_pass_percent" | "view_audit" | "request_reports" | "handle_report_requests" | "author_content" | "evaluate")[];
         };
         /** MergeIn */
         MergeIn: {
@@ -4074,7 +4160,9 @@ export interface components {
         };
         /**
          * NotificationOut
-         * @description One notice (D227, D241): codes, dates and ids only; ``note`` is the admin's return note.
+         * @description One notice (D227, D241, D256): codes, dates and ids only; ``note`` is the return note.
+         *     A notice is about a unit (``unit_id``, ``unit_code``) or, for the ``report_*`` kinds, a
+         *     report request (``report_request_id``, ``purpose``).
          */
         NotificationOut: {
             /**
@@ -4086,14 +4174,18 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "assigned" | "transferred_away" | "returned" | "request_done" | "request_declined" | "due_soon" | "overdue";
+            kind: "assigned" | "transferred_away" | "returned" | "request_done" | "request_declined" | "due_soon" | "overdue" | "unit_submitted" | "unit_frozen" | "report_requested" | "report_initiated" | "report_declined";
+            /** Unit Id */
+            unit_id: string | null;
             /**
-             * Unit Id
-             * Format: uuid
+             * Unit Code
+             * @description Empty on a report request's notice.
              */
-            unit_id: string;
-            /** Unit Code */
             unit_code: string;
+            /** Report Request Id */
+            report_request_id?: string | null;
+            /** Purpose */
+            purpose?: ("naac" | "nirf" | "university" | "other") | null;
             /** Due Date */
             due_date?: string | null;
             /** Request Id */
@@ -4957,6 +5049,140 @@ export interface components {
              * @default
              */
             reason: string;
+        };
+        /** ReportDeclineIn */
+        ReportDeclineIn: {
+            /**
+             * Expected Version
+             * @description The version the request was loaded at.
+             */
+            expected_version: number;
+            /** Note */
+            note: string;
+        };
+        /** ReportInitiateIn */
+        ReportInitiateIn: {
+            /**
+             * Expected Version
+             * @description The version the request was loaded at.
+             */
+            expected_version: number;
+            /**
+             * Passed To Name
+             * @description Who the filing was passed to (a name).
+             */
+            passed_to_name: string;
+            /** Passed To Role */
+            passed_to_role?: string | null;
+        };
+        /** ReportPersonOut */
+        ReportPersonOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** ReportRequestIn */
+        ReportRequestIn: {
+            /** Title */
+            title: string;
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "naac" | "nirf" | "university" | "other";
+            /**
+             * Scope
+             * @description What the report covers: subjects, exams.
+             */
+            scope: string;
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            /** Needed By */
+            needed_by?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+        };
+        /** ReportRequestOut */
+        ReportRequestOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "naac" | "nirf" | "university" | "other";
+            /** Scope */
+            scope: string;
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            /** Needed By */
+            needed_by: string | null;
+            /** Note */
+            note: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "requested" | "initiated" | "declined" | "withdrawn";
+            requested_by: components["schemas"]["ReportPersonOut"];
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /**
+             * Passed To Name
+             * @description Initiated: who the filing was passed to.
+             */
+            passed_to_name: string | null;
+            /** Passed To Role */
+            passed_to_role: string | null;
+            /**
+             * Decline Note
+             * @description Declined: the admin's note.
+             */
+            decline_note: string | null;
+            closed_by: components["schemas"]["ReportPersonOut"] | null;
+            /** Closed At */
+            closed_at: string | null;
+            /** Version */
+            version: number;
+        };
+        /** ReportVersionIn */
+        ReportVersionIn: {
+            /**
+             * Expected Version
+             * @description The version the request was loaded at.
+             */
+            expected_version: number;
         };
         /** ResegmentOut */
         ResegmentOut: {
@@ -13215,6 +13441,377 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_requests_api_v1_report_requests_get: {
+        parameters: {
+            query?: {
+                state?: ("requested" | "initiated" | "declined" | "withdrawn") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRequestOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_v1_report_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRequestOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_api_v1_report_requests__report_request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRequestOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_api_v1_report_requests__report_request_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportVersionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRequestOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    initiate_api_v1_report_requests__report_request_id__initiate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportInitiateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRequestOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    decline_api_v1_report_requests__report_request_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportDeclineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportRequestOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

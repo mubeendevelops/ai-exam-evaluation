@@ -25,7 +25,7 @@ def world(start: datetime) -> tuple[InMemory, Scenario]:
 def kinds(mem: InMemory, s: Scenario) -> dict[str, K]:
     found: dict[str, K] = {}
     for n in mem.notifications.all(s.cid):
-        if n.kind in (K.DUE_SOON, K.OVERDUE):
+        if n.kind in (K.DUE_SOON, K.OVERDUE) and n.unit_id is not None:
             found[mem.units.get(s.cid, n.unit_id).year] = n.kind
     return found
 

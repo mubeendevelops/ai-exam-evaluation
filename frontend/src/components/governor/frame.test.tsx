@@ -45,13 +45,13 @@ describe('Governor portal frame (P39, D247)', () => {
     expect(screen.queryByRole('navigation', { name: 'Admin sections' })).toBeNull()
   })
 
-  it('has a header with the tab title, the bell placeholder and the user menu', async () => {
+  it('has a header with the tab title, the bell and the user menu', async () => {
     governorSession()
     const user = userEvent.setup()
     renderApp('/governor')
     const banner = await screen.findByRole('banner')
     expect(within(banner).getByText('Dashboard')).toBeInTheDocument()
-    expect(within(banner).getByRole('button', { name: 'Notifications' })).toBeDisabled()
+    expect(await within(banner).findByRole('button', { name: 'Notifications' })).toBeEnabled()
     expect(within(banner).queryByRole('combobox', { name: /Search/ })).toBeNull()
     const menu = within(banner).getByRole('button', { name: /Account menu for Dr. Governor/ })
     await user.click(menu)
@@ -61,7 +61,7 @@ describe('Governor portal frame (P39, D247)', () => {
   })
 
   it.each([['Report Requests', 'No report requests yet']])(
-    'shows a short empty state for %s',
+    'shows %s with its empty state',
     async (link, empty) => {
       governorSession()
       const user = userEvent.setup()

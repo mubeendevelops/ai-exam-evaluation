@@ -4,7 +4,7 @@ and two identically seeded colleges. Tests only; synthetic data only (nothing fr
 from collections.abc import Iterator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field, replace
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from uuid import uuid4
 
@@ -34,6 +34,7 @@ from tarn_core.domain.diagram import (
     StudentDiagram,
 )
 from tarn_core.domain.notifications import Notification, NotificationKind
+from tarn_core.domain.report_request import ReportPurpose, ReportRequest, ReportRequestState
 from tarn_core.domain.review import (
     Amendment,
     BookletLock,
@@ -63,6 +64,7 @@ from tarn_core.ids import (
     NotificationId,
     RegionEditId,
     RegionId,
+    ReportRequestId,
     ResultSheetId,
     ReviewId,
     StudentDiagramId,
@@ -385,6 +387,30 @@ def _seed(open_: Opener, college: CollegeFixture, blueprint_id: BlueprintId) -> 
                 day=s.clock.now().date(),
                 created_at=s.clock.now(),
                 payload={"unit_code": "U-0001"},
+            ),
+        )
+        # A report request, answered (P43): a builder row, the admin as both sides.
+        asked = ReportRequest(
+            id=ReportRequestId(s.ids.new()),
+            college_id=cid,
+            title="Synthetic report",
+            purpose=ReportPurpose.NAAC,
+            scope="Synthetic scope",
+            period_from=date(2026, 7, 1),
+            period_to=date(2026, 12, 31),
+            needed_by=None,
+            note="",
+            requested_by=college.admin.id,
+            requested_at=s.clock.now(),
+        )
+        s.report_requests.save(cid, asked)
+        s.report_requests.save(
+            cid,
+            asked.closed(
+                ReportRequestState.INITIATED,
+                by=college.admin.id,
+                at=s.clock.now(),
+                passed_to_name="Synthetic Coordinator",
             ),
         )
         # A submission with an unmarked booklet and a frozen record (P28). Builder rows: the

@@ -1,4 +1,5 @@
-"""The SME's notifications (P37, D227, D241): ``/api/v1/notifications``. Their own notices only;
+"""Notifications (P37, D227, D241; every persona since P39, the admin's and the Governor's
+kinds since P43, D256): ``/api/v1/notifications``. Their own notices only;
 another user's notice is 404 like a missing one. The bell polls ``/unread-count``."""
 
 from typing import Annotated, Literal
@@ -26,6 +27,12 @@ router = APIRouter(
 )
 
 
+_PURPOSES: dict[str, Literal["naac", "nirf", "university", "other"]] = {
+    "naac": "naac",
+    "nirf": "nirf",
+    "university": "university",
+    "other": "other",
+}
 _RETURNERS: dict[str, Literal["admin", "governor"]] = {"admin": "admin", "governor": "governor"}
 
 
@@ -37,6 +44,8 @@ def notification_out(n: Notification) -> NotificationOut:
         kind=n.kind.value,
         unit_id=n.unit_id,
         unit_code=p.get("unit_code", ""),
+        report_request_id=n.report_request_id,
+        purpose=_PURPOSES.get(p.get("purpose", "")),
         due_date=p.get("due_date"),
         request_id=None if request is None else UUID(request),
         note=p.get("note"),
@@ -49,7 +58,7 @@ def notification_out(n: Notification) -> NotificationOut:
 @router.get(
     "",
     response_model=NotificationPageOut,
-    summary="My notifications (SME)",
+    summary="My notifications",
     description="Newest first, paged, with the total and unread counts.",
 )
 def list_notifications(

@@ -20,7 +20,7 @@ from tarn_core.domain.notifications import (
     NotificationPage,
 )
 from tarn_core.errors import NotFoundError, TenantViolationError
-from tarn_core.ids import CollegeId, NotificationId, UnitId, UserId
+from tarn_core.ids import CollegeId, NotificationId, ReportRequestId, UnitId, UserId
 
 _DUE_PREDICATE = "kind IN (" + ", ".join(f"'{k}'" for k in sorted(DUE_KINDS)) + ")"
 
@@ -32,7 +32,10 @@ def _notification(r: Row[Any]) -> Notification:
         college_id=CollegeId(r.college_id),
         user_id=UserId(r.user_id),
         kind=NotificationKind(r.kind),
-        unit_id=UnitId(r.unit_id),
+        unit_id=None if r.unit_id is None else UnitId(r.unit_id),
+        report_request_id=None
+        if r.report_request_id is None
+        else ReportRequestId(r.report_request_id),
         day=r.day,
         created_at=r.created_at,
         read_at=r.read_at,
@@ -54,6 +57,7 @@ class PgNotificationRepository:
             user_id=notification.user_id,
             kind=notification.kind.value,
             unit_id=notification.unit_id,
+            report_request_id=notification.report_request_id,
             day=notification.day,
             payload=dict(notification.payload),
             created_at=notification.created_at,

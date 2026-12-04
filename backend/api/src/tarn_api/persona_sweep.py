@@ -13,7 +13,7 @@ valid, so a 403 means the capability check. Calls that remove things run last.""
 from collections.abc import Callable, Mapping
 from typing import Any, Literal
 
-from tarn_api.tenancy_sweep import BASE, CASES, World, url
+from tarn_api.tenancy_sweep import BASE, CASES, REPORT_REQUEST, World, url
 from tarn_core.domain.personas import Capability
 from tarn_core.testing import fake_pdf
 
@@ -124,6 +124,19 @@ ACCESS: Mapping[tuple[str, str], Access] = {
     # --- the Governor's audit log browser (P42, D254) -----------------------------------------
     ("GET", "/api/v1/audit-events"): _needs(C.VIEW_AUDIT),
     ("GET", "/api/v1/audit-events/options"): _needs(C.VIEW_AUDIT),
+    # --- report requests: the Governor asks, the admin answers, both read (P43, D255) ------
+    ("GET", "/api/v1/report-requests"): _needs(C.REQUEST_REPORTS, C.HANDLE_REPORT_REQUESTS),
+    ("GET", "/api/v1/report-requests/{report_request_id}"): _needs(
+        C.REQUEST_REPORTS, C.HANDLE_REPORT_REQUESTS
+    ),
+    ("POST", "/api/v1/report-requests"): _needs(C.REQUEST_REPORTS),
+    ("POST", "/api/v1/report-requests/{report_request_id}/withdraw"): _needs(C.REQUEST_REPORTS),
+    ("POST", "/api/v1/report-requests/{report_request_id}/initiate"): _needs(
+        C.HANDLE_REPORT_REQUESTS
+    ),
+    ("POST", "/api/v1/report-requests/{report_request_id}/decline"): _needs(
+        C.HANDLE_REPORT_REQUESTS
+    ),
     # --- notifications: every persona's bell (P37, P39, D248); the SME's search (D228) ---------
     ("GET", "/api/v1/notifications"): _needs(C.RECEIVE_NOTICES),
     ("GET", "/api/v1/notifications/unread-count"): _needs(C.RECEIVE_NOTICES),
@@ -254,6 +267,7 @@ _OWN_BODIES: Mapping[tuple[str, str], Callable[[World], dict[str, Any]]] = {
     ("GET", "/api/v1/analytics/groups"): lambda w: {"params": {"by": "subject"}},
     ("GET", "/api/v1/analytics/trend"): lambda w: {"params": {"subject_id": w.ids["subject_id"]}},
     ("PUT", "/api/v1/college/pass-percent"): lambda w: {"json": {"pass_percent": 40}},
+    ("POST", "/api/v1/report-requests"): lambda w: {"json": dict(REPORT_REQUEST)},
     ("POST", "/api/v1/units/{unit_id}/booklets"): lambda w: {
         # Named by no roll number: the file is refused, the request is allowed (200).
         "files": [("files", ("persona.pdf", fake_pdf(1, "persona"), "application/pdf"))],

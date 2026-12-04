@@ -34,6 +34,7 @@ class AuditGroup(StrEnum):
     UNITS = "units"
     MARKING = "marking"
     CONTENT = "content"
+    REPORTS = "reports"
     SYSTEM = "system"
 
 
@@ -43,6 +44,7 @@ GROUP_LABELS: Mapping[AuditGroup, str] = MappingProxyType(
         AuditGroup.UNITS: "Units and uploads",
         AuditGroup.MARKING: "Marking",
         AuditGroup.CONTENT: "Content",
+        AuditGroup.REPORTS: "Report requests",
         AuditGroup.SYSTEM: "System",
     }
 )
@@ -114,6 +116,11 @@ _TABLE: Mapping[AuditAction, tuple[AuditGroup, str]] = MappingProxyType(
         _A.CONTENT_COPIED: (_G.CONTENT, "Content copied"),
         _A.CONTENT_RETIRED: (_G.CONTENT, "Content retired"),
         _A.CONTENT_DELETED: (_G.CONTENT, "Content deleted"),
+        # Report requests (P43): the Governor asks, the admin answers
+        _A.REPORT_REQUESTED: (_G.REPORTS, "Report requested from the admin"),
+        _A.REPORT_INITIATED: (_G.REPORTS, "Report filing initiated"),
+        _A.REPORT_DECLINED: (_G.REPORTS, "Report request declined"),
+        _A.REPORT_WITHDRAWN: (_G.REPORTS, "Report request withdrawn"),
         # System: the pipeline on its own, tenants and college settings
         _A.BOOKLET_PROCESSED: (_G.SYSTEM, "Booklet pages cleaned"),
         _A.BOOKLET_FAILED: (_G.SYSTEM, "Booklet processing failed"),

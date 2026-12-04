@@ -181,6 +181,8 @@ export function adminSession(
     'GET /api/v1/overview': { json: dashboardOf() },
     'GET /api/v1/overview/progress': { json: { smes: [], units: [] } satisfies Progress },
     'GET /api/v1/overview/system': { json: systemOf() },
+    'GET /api/v1/notifications/unread-count': { json: { unread: 0 } },
+    'GET /api/v1/report-requests': { json: [] },
     ...extra,
   })
 }

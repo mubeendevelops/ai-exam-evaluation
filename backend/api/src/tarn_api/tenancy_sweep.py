@@ -25,6 +25,14 @@ A_SECOND = "anita.desai@demo-com.example.test"
 B_TEACHER = "ravi.menon@demo-eng.example.test"
 B_ADMIN = "admin@demo-eng.example.test"
 A_ADMIN = "admin@demo-com.example.test"
+A_GOVERNOR = "governor@demo-com.example.test"
+REPORT_REQUEST = {
+    "title": "Sweep report",
+    "purpose": "naac",
+    "scope": "Every subject",
+    "period_from": "2026-07-01",
+    "period_to": "2026-12-31",
+}
 PNG_1PX = bytes.fromhex(
     "89504e470d0a1a0a0000000d4948445200000001000000010806000000"
     "1f15c4890000000d49444154789c6360000002000154a24f5d0000000049454e44ae426082"
@@ -195,6 +203,13 @@ def build_world(client: "TestClient", process: Callable[[], None]) -> World:
     )
 
 
+def add_report_request(world: World, governor: dict[str, str]) -> None:
+    """College A's Governor asks for a report (P43): the request the sweeps try."""
+    made = world.client.post(f"{BASE}/report-requests", json=REPORT_REQUEST, headers=governor)
+    assert made.status_code == 201, made.text
+    world.ids["report_request_id"] = made.json()["id"]
+
+
 def _v(w: World) -> int:
     return int(w.review["version"])
 
@@ -269,6 +284,22 @@ CASES: Mapping[tuple[str, str], Case] = {
     # The SME's own notices and search (P37): their own college and account only; another
     # college's notice is 404 like a missing one, and the search never reaches it
     # (``test_api_search``, the search contract).
+    # Report requests (P43): the list and a new request are the caller's own college; a
+    # request of another college is 404 to its Governor and its admin alike.
+    ("GET", "/api/v1/report-requests"): Case("own"),
+    ("POST", "/api/v1/report-requests"): Case("own"),
+    ("GET", "/api/v1/report-requests/{report_request_id}"): Case("college", as_governor=True),
+    ("POST", "/api/v1/report-requests/{report_request_id}/withdraw"): Case(
+        "college", _json(lambda w: {"expected_version": 1}), as_governor=True
+    ),
+    ("POST", "/api/v1/report-requests/{report_request_id}/initiate"): Case(
+        "college",
+        _json(lambda w: {"passed_to_name": "Sweep", "expected_version": 1}),
+        as_admin=True,
+    ),
+    ("POST", "/api/v1/report-requests/{report_request_id}/decline"): Case(
+        "college", _json(lambda w: {"note": "Sweep", "expected_version": 1}), as_admin=True
+    ),
     ("GET", "/api/v1/notifications"): Case("own"),
     ("GET", "/api/v1/notifications/unread-count"): Case("own"),
     ("POST", "/api/v1/notifications/read-all"): Case("own"),
@@ -543,6 +574,9 @@ def url(world: World, path: str) -> str:
         "notification_id",
     ):
         out = out.replace("{" + name + "}", world.ids[name])
+    # A's report request, when the world has A's Governor (``add_report_request``); otherwise
+    # an id no college has.
+    out = out.replace("{report_request_id}", world.ids.get("report_request_id", str(uuid4())))
     assert "{" not in out, out
     return out
 

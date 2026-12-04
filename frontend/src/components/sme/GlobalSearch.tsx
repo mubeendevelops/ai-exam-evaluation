@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { useDebounced } from '../../hooks/useDebounced'
-import { useSearch, type SearchResults } from './notifications'
+import { useSearch, type SearchResults } from './search'
 
 interface Option {
   key: string

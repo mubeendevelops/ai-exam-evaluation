@@ -459,7 +459,7 @@ class SmeJourney(AdminJourney):
         assert self.notices
         for notice in self.notices:
             allowed = {"id", "kind", "unit_id", "unit_code", "due_date", "request_id", "note"}
-            allowed |= {"returned_by"}
+            allowed |= {"returned_by", "report_request_id", "purpose"}
             assert set(notice) <= allowed | {"created_at", "read_at"}, notice
             body = " ".join(_strings(notice)).lower()
             assert not [v for v in banned if v in body], notice

@@ -19,6 +19,7 @@ from tarn_core.ports.repositories import (
     EntitlementRepository,
     NotificationRepository,
     OverviewRepository,
+    ReportRequestRepository,
     ResultSheetRepository,
     ScoreRepository,
     StudentRepository,
@@ -97,6 +98,10 @@ class MemoryScope:
     @property
     def notifications(self) -> NotificationRepository:
         return self.mem.notifications
+
+    @property
+    def report_requests(self) -> ReportRequestRepository:
+        return self.mem.report_requests
 
     @property
     def blobs(self) -> BlobStore:

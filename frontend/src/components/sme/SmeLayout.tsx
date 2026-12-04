@@ -3,7 +3,7 @@ import { matchPath, useLocation } from 'react-router'
 import { useAssignmentSummary, useMySubjects } from '../../pages/sme/data'
 import { PortalLayout, type PortalGroup } from '../app/PortalLayout'
 import { GlobalSearch } from './GlobalSearch'
-import { NotificationBell } from './NotificationBell'
+import { NotificationBell } from '../app/NotificationBell'
 
 /** The SME mock's sidebar (newrequirements/sme_portal.html), in its order and words; the icons
  * are FontAwesome stand-ins for its outline ones (D215). */

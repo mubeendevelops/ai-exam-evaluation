@@ -167,6 +167,7 @@ def test_the_options(demo: Demo) -> None:
         "units",
         "marking",
         "content",
+        "reports",
         "system",
     ]
     assert options["groups"][0]["label"] == "Sign-in and accounts"

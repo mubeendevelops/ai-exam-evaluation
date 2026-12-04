@@ -37,6 +37,7 @@ from tarn_core.ports.repositories import (
     EntitlementRepository,
     NotificationRepository,
     OverviewRepository,
+    ReportRequestRepository,
     ResultSheetRepository,
     ScoreRepository,
     StudentRepository,
@@ -66,6 +67,7 @@ from tarn_core.services.pipeline import PageDecisions
 from tarn_core.services.question_bank import QuestionBankService
 from tarn_core.services.question_usage import QuestionUsageService
 from tarn_core.services.registration import RegistrationService
+from tarn_core.services.report_requests import ReportRequestService
 from tarn_core.services.roster import RosterService
 from tarn_core.services.search import SearchService
 from tarn_core.services.subjects import SubjectService
@@ -134,6 +136,9 @@ class CollegeScope(Protocol):
 
     @property
     def notifications(self) -> NotificationRepository: ...
+
+    @property
+    def report_requests(self) -> ReportRequestRepository: ...
 
     @property
     def blobs(self) -> BlobStore: ...
@@ -241,6 +246,17 @@ class Unit:
             colleges=self.scope.colleges,
             users=self.scope.users,
             content=self.scope.content,
+            runtime=self.scope.runtime,
+            report_requests=self.scope.report_requests,
+        )
+
+    @property
+    def report_requests(self) -> ReportRequestService:
+        return ReportRequestService(
+            requests=self.scope.report_requests,
+            users=self.scope.users,
+            notifications=self.scope.notifications,
+            mailer=self.kit.mailer,
             runtime=self.scope.runtime,
         )
 
