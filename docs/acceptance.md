@@ -1,4 +1,4 @@
-# Acceptance — Tarn AI Evaluation (P22; admin portal: P30; SME portal: P38)
+# Acceptance — Tarn AI Evaluation (P22; admin portal: P30; SME portal: P38; Governor portal: P44)
 
 Date: 7 Oct 2026 (section 3: 29 Oct 2026; section 4: 11 Nov 2026). Parts: (1) the running app compared with the prototype `docs/project_idea.html`, screen by screen; (2) the requirement checklist R1–R7 and C8–C30 of requirements v0.7; (3) the admin portal compared with `newrequirements/admin_portal.html` and the status of the new requirements D159–D169 (P30); (4) the SME portal compared with `newrequirements/sme_portal.html` and the SME portal specification, and the status of the provisional decisions D215–D228 (P38). Measured error rates are in `docs/benchmarks/summary.md`.
 
@@ -187,7 +187,7 @@ Each was Claude's suggestion, accepted by the user for now (2026-11-09); the bui
 
 | ID | Status now | Evidence |
 | --- | --- | --- |
-| D159 | **Met** for the admin and the SME; Governor portal is Stage H | Sections 3 and 4; the persona sweep (123 operations classified) |
+| D159 | **Met** for the admin and the SME; the Governor since Stage H (section 5) | Sections 3 and 4; the persona sweep (123 operations classified) |
 | D160 | **Met**: the SME's papers, schemas, questions, search and delegates are filtered on their subjects | `test_api_tenancy_sweep.py::test_a_physics_sme_*`, the SME journey (third SME of another subject sees nothing) |
 | D162 | **Met**: the SME builds the paper with its exam code; the admin picks it for a unit | the SME journey |
 | D163 | **Met**: credit follows the owner in My Assignments and My Reports | the SME journey (reports after the transfer), `core/tests/test_reports.py` |
@@ -200,3 +200,78 @@ Each was Claude's suggestion, accepted by the user for now (2026-11-09); the bui
 ### What the SME portal still lacks
 
 The boss's answers to D215–D228; the look (a front-end developer restyles, D159); MCQs and AI filling of papers (D169, D221); a notifications page beyond the latest 20 (O162) and grouping of overdue notices (O161); paging of schema cards (O150); a used-in warning for keys, glossaries and files (O156); a college time zone for quarters and due dates (O160); the screens checked side by side with the mock in a browser against the running stack.
+
+## 5. Governor portal (P44)
+
+There is **no mock** for the Governor: the portal follows the business architecture
+(`newrequirements/The Business Architecture.docx`, git-ignored: "views the overall programme and
+details in analytics; takes audits and reports; delegates report filing to the admin;
+statistics and trend analysis"), the boss's answers (D159–D169) and the user's answers to the ten
+Stage H questions (D259, D260). It is laid out like the admin and SME portals (D247); the look is
+the app's own (D159), restyled later.
+
+How it was compared: each line of the business architecture and each decision D247–D271 against
+the built screen, its Vitest tests (`frontend/src/pages/governor/*.test.tsx`,
+`components/governor/frame.test.tsx`, `components/app/portalBells.test.tsx`,
+`pages/admin/reports.test.tsx`), Playwright (`submit.spec.ts`: the SME submits, the Governor
+reviews and sends back, the SME resubmits, the Governor freezes) and the API through the Governor
+portal's journey (`api/tests/test_e2e_governor_journey.py`, also on PostgreSQL + MinIO:
+`test_governor_portal_journey_on_postgres`). As in Stages F and G, the screens were not opened in
+a browser against the running stack.
+
+### Business architecture, line by line
+
+| Business architecture / boss | Built (screen, route) | Matches | Intended deviations (decision) |
+| --- | --- | --- | --- |
+| **Frame** (no mock; like the other portals) | `GovernorLayout` on the shared `PortalLayout`; `/governor/*` | Sidebar Oversight (Dashboard, Sign-off, Analytics, SME Workload, Audit Log, Report Requests) and Account (My Profile); header with the tab title, the bell and the user menu; drawer below 768 px; unknown `/governor/…` goes to `/governor` | No search box (the Governor reads no content). My Profile is name, email, password change, recovery codes: the account is Tarn's (D180, D262) |
+| **"Views the overall programme"** | Dashboard `/governor`; `GET /governor/summary` | Units waiting for sign-off, frozen this academic year, booklets marked and unmarked, college mean and pass rate, overdue units, open report requests; "Needs your attention" (submitted oldest first, overdue) | Mark figures come **only from frozen records** (D249, D261): a submitted unit appears in its own review, never in a college figure. Overdue rows have no link (the Governor reads no open unit) |
+| **"Details in analytics", "statistics and trend analysis"** | Analytics `/governor/analytics`; `/analytics/options`, `groups`, `trend`, `papers/{id}/questions`, `agreement` | Per subject, paper and year: booklets, marked, unmarked, mean, median, lowest, highest, passed, pass rate, 10-point distribution; trend of one subject or exam code across years; question analysis per frozen paper version; AI–SME agreement per subject; filters year, subject, exam code | Agreement is **never per SME** (no performance score; accuracy dropped, D167). Groups under 5 marked booklets are shown and marked "small group" (D265; O171 before Stage I). Years are the unit's free text (O168). The median is exact, not `percentile_cont` (D266) |
+| **Pass mark** (user answer 6) | Analytics; `GET`/`PUT /college/pass-percent` | One college pass percentage, 40 by default, a whole number 1–100, set by the Governor, audited; applied when figures are read | No grade bands, no pass mark per paper (later). The journey sets 50 after the freeze: only the pass rates move (D250, D267) |
+| **Publish / freeze and sign-off** (D164; user answers 2–4, 10) | Sign-off `/governor/units`, review `/governor/units/:id`; `GET /units/{id}/marks`, `GET /units/{id}/booklets/{bid}/sheets/{v}/pdf`, `POST /units/{id}/freeze`, `POST /units/{id}/return` | The review before the freeze (summary, rows by roll number, per-question AI / SME / max, sheet PDFs, filters, 25 a page); "Freeze and sign off" a whole unit with the summary in the dialog; "Send back to SME" with a note | **Publishing is the freeze** (D253): no separate step, nothing sent out. The review shows names and marks but never page images, OCR or answer text, remarks, tags or amendment notes (D251, D263; O165). The preview is the freeze's own builder and writes nothing (D263; the journey checks it) |
+| **"Takes audits"** | Audit Log `/governor/audit`; `GET /audit-events`, `/audit-events/options` | Time, action in plain words, actor (name and role, the system or a Tarn operator), unit code, content code; filters group, actor, unit code, dates; Load more | **Never before/after**, booklets, students, roll numbers, marks or notes (D254, D269). No export, no retention limit. Reading the log is not audited |
+| **"Delegates report filing to the admin"** (D168) | Report Requests `/governor/reports`; the admin's `/admin/reports`; `/report-requests…` | The Governor asks (title, purpose NAAC/NIRF/university/other, scope, period, needed by, note) and may withdraw; the admin marks it initiated (passed to a name and role) or declines; the Governor reads "Initiated, passed to X (role) on date" | The person is a name, not a system user (D255; Stage I question 5). No report is produced: generation and filing are **Stage I** (D168). Not paged, no reminder (O170) |
+| **SME oversight** (user answer 9) | SME Workload `/governor/workload`; `GET /governor/workload` | Per SME: status, units by state, overdue, booklets pending, on-time rate, average turnaround, heavy load; pooled totals | Counts and days only: no marks per SME (D258, D268) |
+| **Notices** (user answer 8) | The bell in `GovernorLayout` and the admin's top bar; emails | `unit_submitted` (Governor, admin), `unit_frozen` (admin, the SME), `report_requested` (admin), `report_initiated` / `report_declined` (Governor), each also emailed after the commit to active recipients (D260, D271); closes O130 | Codes and titles only, never students, marks, notes or the passed-to name. No overdue notice for the Governor or the admin (their dashboards list them) |
+
+### Decisions D247–D271
+
+| Decision | Status | Evidence |
+| --- | --- | --- |
+| D247 frame | **Met** | `frame.test.tsx`; the journey reads every section's API |
+| D248 capabilities | **Met** | `test_the_admin_never_sees_marks`, `test_the_stage_h_operations_are_swept`, the persona sweep on both stacks; mutation: the admin given `view_marks` |
+| D249, D261, D265, D266 analytics | **Met** | `core/tests/test_analytics.py`, `test_pg_analytics.py`; the journey's hand-counted figures for two subjects and two years, unmarked kept apart |
+| D250, D267 pass percentage | **Met** | the journey (40 → 50, only pass rates move), `test_pg_stage_h.py` |
+| D251, D263 review | **Met** | `test_unit_marks.py`, the journey (preview writes nothing; frozen rows equal the preview's) |
+| D252, D264 send back | **Met** | the journey (`returned_by: governor`, the email names the Governor, freeze 409 until resubmitted), `submit.spec.ts` |
+| D253 publishing is the freeze | **Met** | Screens say "Frozen and signed off" |
+| D254, D269 audit browser | **Met** | `test_api_audit.py::test_no_detail_ever_leaves`, the journey (the unit's steps in order, no detail) |
+| D255, D270 report requests | **Met** (filing is Stage I) | `test_report_requests.py`, `test_pg_report_requests.py`, the journey |
+| D256, D260, D271 notices and emails | **Met** | `test_api_report_requests.py`, the journey (notices and emails for submit, return, freeze and the request, scanned for student data and marks) |
+| D257 one Governor, freeze per unit, no revaluation | **Met** | `test_one_admin_and_one_governor_per_college`; nothing changes a frozen unit |
+| D258, D268 workload | **Met** | `test_api_analytics.py`, the journey (no mark or percent key) |
+| D259 the user's answers | Recorded | `docs/notes/decisions.md` |
+
+### New requirements D159–D169 (after Stage H)
+
+| ID | Status now | Evidence |
+| --- | --- | --- |
+| D159 | **Met** for all three personas | sections 3–5; the persona sweep (142 operations classified, 127 called as each persona) |
+| D164 | **Met**: submit (SME), return (admin or Governor), freeze and sign-off (Governor), nothing changes after | the three journeys |
+| D166 | **Met**: a paper deleted after the freeze; the analytics and the question analysis of that paper answer exactly as before | the Governor journey |
+| D167 | **Met**: marks are the Governor's alone; the admin reads counts only, SMEs only their own work | the journeys' scans, the sweeps |
+| D168 | **Partly**: the request and "initiated, passed to X" are built; the report itself (aggregates, signed PDF) is Stage I | this section |
+| D160–D163, D165 | Unchanged since sections 3–4 | — |
+| D169 | Later (AI generation) | — |
+
+### Left for later
+
+- **Revaluation** after the freeze (D257, D259): a correction record and a new sheet version on a
+  frozen unit, once the boss describes the process.
+- **Grade bands** and a **pass mark per paper** (D250): only the college pass percentage now.
+- **Stage I reports** (D168): the `filed` state, the signed PDF from the analytics aggregates
+  (never individual marks; small groups suppressed, O171), the open Stage I questions in
+  `docs/notes/later_stages.md`.
+- **Several Governor logins** and **per-exam freeze** (D257): one Governor per college, freeze
+  per unit.
+- Paging and reminders for report requests (O170), free-text years (O168), the preview's cost
+  (O166, O167), the look (D159) and the screens checked in a browser against the running stack.

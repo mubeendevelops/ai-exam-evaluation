@@ -25,6 +25,7 @@ from tarn_api import persona_sweep
 from tarn_api.admin_journey import JOURNEY_PAGE, AdminJourney
 from tarn_api.app import create_app
 from tarn_api.backends import PostgresBackends, unit_of_work
+from tarn_api.governor_journey import GovernorJourney
 from tarn_api.journey import Event, Journey, event_payload
 from tarn_api.persona_sweep import ACCESS, PERSONAS, checked
 from tarn_api.security import ROLE_REFUSED
@@ -311,6 +312,57 @@ def test_sme_portal_journey_on_postgres(tmp_path_factory: pytest.TempPathFactory
         for booklet in result["booklets"]:
             sheet = BlobKey(f"college/{college}/booklet/{booklet}/sheets/v1.pdf")
             assert s.backends._blobs.get(sheet).startswith(b"%PDF")
+
+
+def test_governor_portal_journey_on_postgres(tmp_path_factory: pytest.TempPathFactory) -> None:
+    """P44: a new college on empty databases: see ``tarn_api.governor_journey``."""
+    with open_stack(tmp_path_factory.mktemp("keys"), seed=False, lines=JOURNEY_PAGE) as s:
+        journey = GovernorJourney(s.client, s.backends, s.process, s.events, s.mail)
+        result = journey.run()
+        college = result["college"]
+        with s.app_db.owner() as conn:
+            states = conn.execute(
+                "SELECT code, state FROM units WHERE college_id = %s ORDER BY code", (college,)
+            ).fetchall()
+            assert [state for _, state in states] == ["frozen", "frozen"]
+            counts = conn.execute(
+                "SELECT unit_id, count(*), count(*) FILTER (WHERE outcome = 'approved') "
+                "FROM frozen_booklets WHERE college_id = %s GROUP BY unit_id",
+                (college,),
+            ).fetchall()
+            units = result["units"]
+            assert {str(u): (n, a) for u, n, a in counts} == {
+                units["CT"]: (4, 4),
+                units["DB"]: (3, 2),
+            }
+            # The deleted paper is gone; its frozen snapshot is what the analytics read.
+            assert conn.execute(
+                "SELECT count(*) FROM exam_blueprints WHERE id = %s",
+                (UUID(result["papers"]["DB"]),),
+            ).fetchone() == (0,)
+            assert conn.execute(
+                "SELECT pass_percent FROM colleges WHERE id = %s", (college,)
+            ).fetchone() == (50,)
+            assert conn.execute(
+                "SELECT state, passed_to_name IS NOT NULL FROM report_requests "
+                "WHERE college_id = %s",
+                (college,),
+            ).fetchall() == [("initiated", True)]
+            kinds = conn.execute(
+                "SELECT kind, count(*) FROM notifications WHERE college_id = %s "
+                "GROUP BY kind ORDER BY kind",
+                (college,),
+            ).fetchall()
+            # Assigned x2 (SMEs); submitted x3 to the Governor and the admin each; returned to
+            # the SME; frozen x2 to the admin and once to each SME; the report both ways.
+            assert {str(k): n for k, n in kinds} == {
+                "assigned": 2,
+                "report_initiated": 1,
+                "report_requested": 1,
+                "returned": 1,
+                "unit_frozen": 4,
+                "unit_submitted": 6,
+            }
 
 
 # --- the persona sweep on PostgreSQL (P30) -----------------------------------------------------

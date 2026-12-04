@@ -1,4 +1,4 @@
-# Tarn AI Evaluation — Security review (P21; admin portal: P30; SME portal: P38 at the end)
+# Tarn AI Evaluation — Security review (P21; admin portal: P30; SME portal: P38; Governor portal: P44 at the end)
 
 7 Oct 2026 · scope: the code at the end of P20, the dev stack (`make up`), the Terraform in
 `deploy/gcp/` (validated only, never applied). References: `docs/design.md` "Data model and tenancy",
@@ -462,3 +462,118 @@ New: `api/tests/test_e2e_sme_journey.py` and `test_sme_portal_journey_on_postgre
 each failed a test before it was reverted: the hold removed from `update` (F20), the subject
 check removed from the PDF (F21), the search's unit filter widened to every unit (journey).
 Totals are in the Progress log P38.
+
+# Governor portal review (P44)
+
+4 Dec 2026 · scope: what Stage H added (P39–P43): the Governor frame and dashboard, the review
+before the freeze (preview), the send-back, the unit's sheet PDFs, analytics and the pass
+percentage, SME workload, the audit log browser, report requests, and the Stage H notices and
+emails to the Governor and the admin. References: D247–D260 (confirmed by the user, D259) and
+D261–D271.
+
+## How it was reviewed
+
+1. Read the new surface: `services/unit_marks.py` and `domain/unit_marks.py`,
+   `UnitFlowService.preview`, `_record`, `submit`, `return_`, `freeze` and `_unit_email`, the
+   marks and sheet PDF routes in `routes/units.py`, `services/analytics.py` and
+   `postgres/analytics.py`, `services/governor.py`, `services/audit_log.py`,
+   `domain/audit_view.py` and `postgres/audit_log.py`, `services/report_requests.py` (and its
+   emails), `services/notifications.py` (`Notices`, `active_with_role`), every Stage H schema,
+   migrations 0023–0026, and the Governor's pages (`frontend/src/pages/governor/`: filters in
+   the address, the query cache).
+2. Checked that the persona and cross-college sweeps reach every new operation (new
+   `test_the_stage_h_operations_are_swept`, `test_stage_h_reads_show_only_the_callers_college`),
+   checked the new table and columns as `tarn_app` (`adapters/tests/postgres/test_pg_stage_h.py`),
+   wrote the Governor portal's journey (`tarn_api/governor_journey.py`, in memory and on
+   PostgreSQL + MinIO) with the scans below, and made four mutation checks.
+
+## Findings and fixes
+
+No finding of severity Medium or High, and none of Low that needed a code change. What the
+review found to watch is under "Accepted risks and open items (P44)": O171 (small groups in
+the analytics, before Stage I publishes figures) and the costs already open as O166/O167.
+
+## What holds
+
+- **Marks never reach the admin or an SME** (D167, D248). Every marks route needs
+  `view_marks`, `view_workload`, `view_audit` or `set_pass_percent`, which only the Governor
+  holds: the core test on the table (`test_the_admin_never_sees_marks`), the persona sweep on
+  both stacks and `test_the_stage_h_operations_are_swept` (each Stage H operation open to
+  exactly the personas named; no `view_marks` operation open to anyone but the Governor; no
+  operation needing a Stage H capability left off the list). The journey calls the marks, a
+  sheet PDF, the dashboard, the analytics, the audit log and the pass percentage as the admin
+  and as both SMEs: 403 each time. **Sheet PDFs**: the Governor's unit route is `view_marks`
+  only, `private, no-store`, named by the sanitised roll number; the SME's own routes stay
+  `evaluate` (the admin 403, P30). **Notices**: the journey reads every notice the Governor, the
+  admin and both SMEs got and finds only id, kind, unit or request id and code, purpose, due
+  date, the return note and `returned_by`. **Emails**: no student name, roll number, answer
+  text, `%` or "percent" in any of them. **Audit rows**: the units' and freeze's events hold
+  counts, ids and states; the admin's reads (`admin_get`: units, unit detail after the freeze,
+  overview, progress, notifications, report requests) carry no key naming a mark, score,
+  sheet or answer. The SMEs' responses never carry `mean_percent` or `pass_rate`.
+- **The audit browser leaks no before/after** (D254, D269). `AuditRow` and `AuditEventOut` have
+  no such field; the journey walks every page of the journey college's log and finds no
+  `before`, `after`, `booklet_id`, `student` or `note` key and none of the students' names,
+  roll numbers, answer text, the return note or the report's text in any page. P42's mutation
+  (mapping `after` into the row) failed `test_no_detail_ever_leaves`; not repeated here.
+- **Report-request text is neither audited nor emailed** (D255, D270, D271). The audit events
+  `report.requested|initiated` hold ids, purpose, state, version and `note_given`/`role_given`;
+  the journey scans every audit event of the college for the title, scope, note and passed-to
+  name: none. The admin's email carries the title, purpose, period and needed-by (D260), never
+  the scope or note; the Governor's carries neither the passed-to name nor a note. Mutation:
+  the scope added to the email failed the journey.
+- **The preview writes nothing** (D251, D263). The journey reads the review of a submitted unit
+  three times (with and without filters) and checks that the college's audit events are
+  unchanged, the unit's version is unchanged and `GET /units/{id}/frozen-record` still answers
+  404; after the freeze the frozen rows equal the preview's (sheet links aside). Mutation: the
+  preview made to save the frozen record failed the journey (and P40's
+  `test_the_preview_writes_nothing_and_audits_nothing`).
+- **The pass percentage changes figures, not records** (D250, D267). The journey sets 50 after
+  the freeze: every group's mean, median, lowest, highest and distribution, the unit's rows and
+  the frozen record stay identical; only `passed`, `pass_rate` and `pass_percent` move. As
+  `tarn_app`, college B neither reads nor changes A's `colleges.pass_percent` (0 rows) and the
+  CHECK holds for its own row.
+- **Cross-college.** The tenancy sweep calls the 85 college operations with another college's
+  ids (404), including the marks, the sheet PDF, the question analysis and the four report
+  request routes as college B's Governor; new, B's Governor reads every Stage H view that takes
+  no id (dashboard, workload, analytics options, groups, agreement and trend, pass percentage,
+  audit log with A's unit code, options, report requests, the bell) and finds none of A's
+  units, codes, subjects, accounts, notices, audit events or report request. The journey does
+  the same from a second new college against frozen units, and its Governor gets 404 for the
+  journey's marks, frozen record, report request, question analysis and sheet PDF.
+- **RLS on the new table and columns.** `report_requests`, `colleges.pass_percent` and
+  `notifications.report_request_id` are on forced-RLS college tables (enumerated from
+  `information_schema`); `report_requests` is in the generic crafted-query tests (rows in both
+  colleges); the app role cannot UPDATE a notice's subject or payload, a request's title,
+  scope, note, purpose, requester or college, and cannot DELETE either table; B finds 0 of A's
+  requests or report notices and its updates change 0 rows (`test_pg_stage_h.py`, with P43's
+  composite-FK and CHECK tests).
+- **Logs and the browser.** The marks review takes a name or roll number in `?q=`; the API's
+  access log and the Terraform load balancer drop query strings (F2), and the query cache is
+  cleared on sign-out (F6). The filter stays in the Governor's own browser history (accepted,
+  as for the SME's student search).
+
+## Accepted risks and open items (P44)
+
+- **Small groups** (new O171): analytics show a group of fewer than 5 marked booklets, marked
+  "small group", including its lowest and highest percent: one student's mark when the group
+  is one booklet. Accepted for the Governor, who reads individual marks anyway (D167); a Stage I
+  report built from these aggregates must suppress them (later_stages Stage I question 4).
+- **Free text** (O139, unchanged): the Governor's return note travels in a notice and an email
+  to the SME; a report request's title is emailed to the admin. Nothing stops a student's name
+  being typed there.
+- **Cost of the Governor's reads** (O166, O167, unchanged): the preview is rebuilt per request
+  and students are read one by one; analytics are SQL aggregates without a per-route rate
+  limit. One Governor per college (D257) bounds it.
+- **The shared admin login** (D161): one person reading a notice reads it for every admin.
+
+## Tests and checks run (P44)
+
+New: `api/tests/test_e2e_governor_journey.py` and `test_governor_portal_journey_on_postgres`
+(`tarn_api/governor_journey.py`), `test_the_stage_h_operations_are_swept`,
+`test_stage_h_reads_show_only_the_callers_college`,
+`adapters/tests/postgres/test_pg_stage_h.py` (4). Mutation checks, each failed a test before it
+was reverted: the admin given `view_marks` (the journey and `test_the_stage_h_operations_are_swept`);
+the preview saving the frozen record (journey); the report's scope added to the email
+(journey); the return note written into the `unit.returned` audit event (journey). Totals are
+in the Progress log P44.

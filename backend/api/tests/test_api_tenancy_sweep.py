@@ -294,3 +294,63 @@ def test_stage_g_lists_show_only_the_callers_college(sweep: tuple[World, MemoryB
     for body in seen:
         leaked = [x for x in a_ids if x in body]
         assert leaked == [], (body[:200], leaked)
+
+
+def test_stage_h_reads_show_only_the_callers_college(sweep: tuple[World, MemoryBackends]) -> None:
+    """P44 item 1: B's Governor reads every Stage H view that takes no id of A's (dashboard,
+    analytics, pass percentage, workload, audit log, report requests, the bell) and finds
+    none of A's units, subjects, accounts, notices or report request."""
+    world, _ = sweep
+    c, a_admin = world.client, world.a_admin
+    assert world.b_governor is not None
+    a_governor = login(c, A_INSTITUTION, A_GOVERNOR)
+    a_ids: set[str] = {world.ids["report_request_id"], world.ids["a_college"]}
+    a_ids |= {u["id"] for u in c.get("/api/v1/units", headers=a_admin).json()}
+    a_ids |= {u["code"] for u in c.get("/api/v1/units", headers=a_admin).json()}
+    a_ids |= {s["id"] for s in c.get("/api/v1/subjects", headers=a_admin).json()}
+    a_ids |= {x["user"]["id"] for x in c.get("/api/v1/accounts", headers=a_admin).json()}
+    a_ids |= {x["user"]["email"] for x in c.get("/api/v1/accounts", headers=a_admin).json()}
+    requests = c.get("/api/v1/report-requests", headers=a_governor).json()
+    assert [r["id"] for r in requests] == [world.ids["report_request_id"]]
+    a_ids.add(requests[0]["title"])
+    a_events = c.get("/api/v1/audit-events", headers=a_governor).json()["events"]
+    assert a_events  # A's own log is not empty, so B's below means something
+    a_ids |= {e["id"] for e in a_events}
+    a_ids |= {n["id"] for n in c.get("/api/v1/notifications", headers=a_admin).json()["items"]}
+
+    b = world.b_governor
+    seen = [
+        c.get(path, params=params, headers=b)
+        for path, params in (
+            ("/api/v1/governor/summary", {}),
+            ("/api/v1/governor/workload", {}),
+            ("/api/v1/analytics/options", {}),
+            ("/api/v1/analytics/groups", {"by": "subject"}),
+            ("/api/v1/analytics/groups", {"by": "paper"}),
+            ("/api/v1/analytics/groups", {"by": "year"}),
+            ("/api/v1/analytics/agreement", {}),
+            ("/api/v1/analytics/trend", {"subject_id": world.ids["subject_id"]}),
+            ("/api/v1/college/pass-percent", {}),
+            ("/api/v1/audit-events", {}),
+            (
+                "/api/v1/audit-events",
+                {
+                    "unit_code": c.get(
+                        f"/api/v1/units/{world.ids['unit_id']}", headers=a_admin
+                    ).json()["code"]
+                },
+            ),
+            ("/api/v1/audit-events/options", {}),
+            ("/api/v1/report-requests", {}),
+            ("/api/v1/notifications", {}),
+        )
+    ]
+    for response in seen:
+        assert response.status_code == 200, (response.request.url, response.text)
+        body = response.json()
+        if isinstance(body, dict):
+            body.pop("filter", None)  # the caller's own query, echoed back
+        leaked = [x for x in a_ids if x in str(body)]
+        assert leaked == [], (str(response.request.url), leaked)
+        if "/analytics/" in str(response.request.url) and isinstance(body, dict):
+            assert not body.get("groups") and not body.get("subjects"), body

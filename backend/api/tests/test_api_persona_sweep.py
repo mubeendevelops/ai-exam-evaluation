@@ -197,3 +197,72 @@ def test_the_stage_g_operations_are_swept(
         else:
             expected = {Role.SME}
         assert allowed == expected, (op, allowed)
+
+
+_G, _A = Role.GOVERNOR, Role.ADMIN
+STAGE_H: dict[tuple[str, str], set[Role]] = {
+    # P39: the dashboard
+    ("GET", "/api/v1/governor/summary"): {_G},
+    # P40: the review, the sheet PDFs, the send-back (the admin's return, now the Governor's too)
+    ("GET", "/api/v1/units/{unit_id}/marks"): {_G},
+    ("GET", "/api/v1/units/{unit_id}/booklets/{booklet_id}/sheets/{version}/pdf"): {_G},
+    ("POST", "/api/v1/units/{unit_id}/return"): {_A, _G},
+    # P41: analytics, pass percentage, SME workload
+    ("GET", "/api/v1/analytics/options"): {_G},
+    ("GET", "/api/v1/analytics/groups"): {_G},
+    ("GET", "/api/v1/analytics/trend"): {_G},
+    ("GET", "/api/v1/analytics/papers/{blueprint_id}/questions"): {_G},
+    ("GET", "/api/v1/analytics/agreement"): {_G},
+    ("GET", "/api/v1/college/pass-percent"): {_G},
+    ("PUT", "/api/v1/college/pass-percent"): {_G},
+    ("GET", "/api/v1/governor/workload"): {_G},
+    # P42: the audit log browser
+    ("GET", "/api/v1/audit-events"): {_G},
+    ("GET", "/api/v1/audit-events/options"): {_G},
+    # P43: report requests (both read; the Governor asks and withdraws, the admin answers)
+    ("GET", "/api/v1/report-requests"): {_A, _G},
+    ("GET", "/api/v1/report-requests/{report_request_id}"): {_A, _G},
+    ("POST", "/api/v1/report-requests"): {_G},
+    ("POST", "/api/v1/report-requests/{report_request_id}/withdraw"): {_G},
+    ("POST", "/api/v1/report-requests/{report_request_id}/initiate"): {_A},
+    ("POST", "/api/v1/report-requests/{report_request_id}/decline"): {_A},
+}
+"""Every operation Stage H (P39-P43) published or opened to a new persona, with exactly the
+personas allowed (P44 item 1)."""
+
+
+def test_the_stage_h_operations_are_swept(
+    sweep: tuple[World, dict[str, dict[str, str]]],
+) -> None:
+    """Each is published, needs a capability, is called by every persona in ``checked()`` and
+    is classified by the cross-college sweep; the personas allowed are exactly those named.
+    No marks route is ever the admin's or an SME's (D167, D248)."""
+    from tarn_api.tenancy_sweep import CASES
+
+    world, _ = sweep
+    published = set(persona_sweep.operations(world.client.get("/openapi.json").json()))
+    swept = set(checked())
+    for op, expected in STAGE_H.items():
+        assert op in published and op in swept and op in CASES, op
+        access = ACCESS[op]
+        assert isinstance(access, frozenset), op
+        allowed = {r for r in Role if access & CAPABILITIES[r]}
+        assert allowed == expected, (op, allowed)
+        if Capability.VIEW_MARKS in access:
+            assert allowed == {Role.GOVERNOR}, op
+    # Nothing published since P39 escaped this list: every operation that needs a Stage H
+    # capability is named here.
+    stage_h_capabilities = {
+        Capability.VIEW_MARKS,
+        Capability.VIEW_WORKLOAD,
+        Capability.VIEW_AUDIT,
+        Capability.SET_PASS_PERCENT,
+        Capability.REQUEST_REPORTS,
+        Capability.HANDLE_REPORT_REQUESTS,
+    }
+    needing = {
+        op
+        for op, access in ACCESS.items()
+        if isinstance(access, frozenset) and access & stage_h_capabilities
+    }
+    assert needing <= set(STAGE_H), needing - set(STAGE_H)
