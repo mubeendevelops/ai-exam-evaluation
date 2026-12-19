@@ -7,7 +7,7 @@ import { FAILURE, type Booklet } from '../../components/evaluate/model'
 import { SelectInput, TextInput } from '../../components/schema/controls'
 import { Badge, EmptyState, GlassPanel, type Tone } from '../../components/ui'
 import { RowButton } from '../admin/controls'
-import { UNIT_STATE, returnNote, type WorkUnit } from '../admin/data'
+import { UNIT_STATE, returnNote, returnedBy, type WorkUnit } from '../admin/data'
 import { isOverdue, todayUtc } from './data'
 
 export const ROW: Record<RowStatus, { label: string; tone: Tone }> = {
@@ -256,7 +256,8 @@ function UnitHeader({
           className="rounded-xl border border-amber-500/30 bg-amber-950/30 px-4 py-2 text-xs text-amber-100"
         >
           <i className="fa-solid fa-rotate-left mr-1.5 text-amber-300" aria-hidden="true" />
-          Your admin returned this unit: {note}
+          {returnedBy(unit)[0]?.toUpperCase()}
+          {returnedBy(unit).slice(1)} returned this unit: {note}
         </p>
       )}
     </GlassPanel>

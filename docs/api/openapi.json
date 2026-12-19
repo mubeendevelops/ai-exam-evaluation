@@ -854,6 +854,175 @@
         ]
       }
     },
+    "/api/v1/accounts/{user_id}": {
+      "put": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Edit an SME's name, employee ID and department (admin)",
+        "description": "All three fields are sent; a blank employee ID or department clears it (D225). The sign-in email and the identity record are not touched. Audited with the field names and their before and after values (staff data).",
+        "operationId": "update_profile_api_v1_accounts__user_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Remove an SME from the directory (admin)",
+        "description": "Refused (409) while the SME owns an open unit: transfer it first. The account is disabled for good, its sessions end and its subjects go; the audit history stays and the email stays taken. Audited.",
+        "operationId": "remove_sme_api_v1_accounts__user_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/accounts/{user_id}/disable": {
       "post": {
         "tags": [
@@ -976,88 +1145,6 @@
               }
             },
             "description": "Forbidden"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/accounts/{user_id}": {
-      "delete": {
-        "tags": [
-          "accounts"
-        ],
-        "summary": "Remove an SME from the directory (admin)",
-        "description": "Refused (409) while the SME owns an open unit: transfer it first. The account is disabled for good, its sessions end and its subjects go; the audit history stays and the email stays taken. Audited.",
-        "operationId": "remove_sme_api_v1_accounts__user_id__delete",
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "user_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "User Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorOut"
-                }
-              }
-            },
-            "description": "Conflict"
           },
           "422": {
             "description": "Validation Error",
@@ -2505,6 +2592,287 @@
         }
       }
     },
+    "/api/v1/papers": {
+      "get": {
+        "tags": [
+          "blueprints"
+        ],
+        "summary": "Manage Question Papers: one page of the papers of my subjects",
+        "description": "`q` matches the title or the descriptor anywhere, `descriptor` exactly (both ignoring case), `created_on` the UTC date version 1 was saved. Most recently saved first. `descriptors` lists every descriptor in use (not filtered).",
+        "operationId": "list_papers_api_v1_papers_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "descriptor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 50,
+              "default": "",
+              "title": "Descriptor"
+            }
+          },
+          {
+            "name": "created_on",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Created On"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 12,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaperListOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "blueprints"
+        ],
+        "summary": "Create a question paper (SMEs only)",
+        "description": "From a schema of the same subject (as `/blueprints/{id}/paper`), or a starter paper: section A of five unlinked 2-mark questions, course code = the subject's code.",
+        "operationId": "create_paper_api_v1_papers_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaperIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "The blueprint breaks a rule; every broken rule is listed in the message (use /blueprints/validate for a structured list).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/v1/blueprints/{blueprint_id}/versions/{version}/paper.pdf": {
+      "get": {
+        "tags": [
+          "blueprints"
+        ],
+        "summary": "The question paper of one version as a PDF (D224)",
+        "description": "Rendered on request: header, sections with their rules, OR pairs, sub-parts, each question's text (its newest version) and marks. Never keys, rubrics or reference answers. A schema, another subject's or college's paper, or an unknown version is 404.",
+        "operationId": "paper_pdf_api_v1_blueprints__blueprint_id__versions__version__paper_pdf_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "blueprint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Blueprint Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/pdf": {}
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/blueprints/{blueprint_id}": {
       "get": {
         "tags": [
@@ -2604,7 +2972,7 @@
           "blueprints"
         ],
         "summary": "Save the document as the next version (SMEs only)",
-        "description": "Earlier versions stay valid for booklets pinned to them.",
+        "description": "Earlier versions stay valid for booklets pinned to them. Once a booklet is pinned to a version of a paper, only its title, descriptor, description, target batch, duration and course code may change (409 otherwise: clone it, D222).",
         "operationId": "update_blueprint_api_v1_blueprints__blueprint_id__put",
         "security": [
           {
@@ -2686,6 +3054,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
           }
         }
       },
@@ -4603,6 +4981,85 @@
         }
       }
     },
+    "/api/v1/questions/{question_id}/usage": {
+      "get": {
+        "tags": [
+          "question bank"
+        ],
+        "summary": "The papers that link this question and their open units",
+        "description": "For the editor's warning before saving (D223): a change reaches every paper that links the question, and unapproved answers re-score when their booklet is opened. Only papers of my subjects are listed; another subject's or college's question is a 404.",
+        "operationId": "question_usage_api_v1_questions__question_id__usage_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "question_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Question Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionUsageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/questions/{question_id}/deletion": {
       "get": {
         "tags": [
@@ -5758,8 +6215,8 @@
         "tags": [
           "units"
         ],
-        "summary": "Return a submitted unit to its SME with a note (admin), until it is frozen",
-        "description": "The unit is open again; the SME is emailed the note. Audited (without the note).",
+        "summary": "Return a submitted unit to its SME with a note (the admin, or the Governor's \"Send back to SME\"), until it is frozen",
+        "description": "The unit is open again; the SME is notified and emailed the note, and the submission records who returned it. Audited (without the note).",
         "operationId": "return_unit_api_v1_units__unit_id__return_post",
         "security": [
           {
@@ -6015,6 +6472,235 @@
               }
             },
             "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/units/{unit_id}/marks": {
+      "get": {
+        "tags": [
+          "units"
+        ],
+        "summary": "A submitted or frozen unit's marks for the Governor's review (view_marks)",
+        "description": "A submitted unit: the frozen record it would get if frozen now (`preview`, built by the freeze's own code, nothing saved). A frozen unit: its frozen record. An open unit is not found. The summary covers every booklet; `q` matches a roll number from its start or a name anywhere in it; `outcome` keeps approved or unmarked booklets; rows by roll number, 25 a page. Never page images, OCR or answer text, remarks or tags.",
+        "operationId": "unit_marks_api_v1_units__unit_id__marks_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "unit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Unit Id"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "approved",
+                    "unmarked"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Outcome"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 25,
+              "minimum": 1,
+              "default": 25,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitMarksOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/units/{unit_id}/booklets/{booklet_id}/sheets/{version}/pdf": {
+      "get": {
+        "tags": [
+          "units"
+        ],
+        "summary": "One result sheet PDF of a submitted or frozen unit's booklet (view_marks)",
+        "operationId": "unit_sheet_pdf_api_v1_units__unit_id__booklets__booklet_id__sheets__version__pdf_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "unit_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Unit Id"
+            }
+          },
+          {
+            "name": "booklet_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Booklet Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "application/pdf": {}
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not a submitted or frozen unit's sheet.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -7775,6 +8461,946 @@
         ]
       }
     },
+    "/api/v1/governor/summary": {
+      "get": {
+        "tags": [
+          "governor"
+        ],
+        "summary": "The Governor's dashboard",
+        "description": "Units waiting for sign-off and overdue; for the units frozen this academic year (1 July start, UTC dates): how many, booklets marked and unmarked, the college mean and the pass rate at the college's pass percentage (frozen records only, D249, D250); open report requests (0 until P43); the 'Needs your attention' list (D261).",
+        "operationId": "summary_api_v1_governor_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernorSummaryOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/governor/workload": {
+      "get": {
+        "tags": [
+          "governor"
+        ],
+        "summary": "Every SME's workload",
+        "description": "Per SME (not removed), by name: status (D207), units by state, overdue and pending booklets (D209), units handed in, on-time rate and average turnaround (D240's rules); credit follows the current owner (D163). Totals pooled over the rows. No marks.",
+        "operationId": "workload_api_v1_governor_workload_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/analytics/options": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "What the analytics filters can choose",
+        "description": "The years, subjects and exam codes found in the college's frozen records.",
+        "operationId": "options_api_v1_analytics_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticsOptionsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/analytics/groups": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Figures per subject, paper or year",
+        "description": "Frozen booklets only (D249): booklets, marked, unmarked, mean, median, lowest, highest, pass rate at the college's pass percentage and a 10-point distribution, per subject (by name), paper (by exam code) or year; filters combine. Fewer than 5 marked booklets: small group.",
+        "operationId": "groups_api_v1_analytics_groups_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "by",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "subject",
+                "paper",
+                "year"
+              ],
+              "type": "string",
+              "title": "By"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The unit's year, ignoring case.",
+              "title": "Year"
+            },
+            "description": "The unit's year, ignoring case."
+          },
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One subject.",
+              "title": "Subject Id"
+            },
+            "description": "One subject."
+          },
+          {
+            "name": "exam_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The exam code of the paper, ignoring case.",
+              "title": "Exam Code"
+            },
+            "description": "The exam code of the paper, ignoring case."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/trend": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "One subject or exam code across years",
+        "description": "The year figures of one subject or one exam code (exactly one of them; 422 otherwise), years in text order.",
+        "operationId": "trend_api_v1_analytics_trend_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One subject.",
+              "title": "Subject Id"
+            },
+            "description": "One subject."
+          },
+          {
+            "name": "exam_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The exam code of the paper, ignoring case.",
+              "title": "Exam Code"
+            },
+            "description": "The exam code of the paper, ignoring case."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/papers/{blueprint_id}/questions": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Question analysis of a frozen paper version",
+        "description": "Per answer slot, in paper order: answers, mean percent, share of zeros, share changed by the SME. The newest frozen version unless `version` names another. A paper deleted after the freeze still answers; one no frozen booklet pins is 404.",
+        "operationId": "questions_api_v1_analytics_papers__blueprint_id__questions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "blueprint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Blueprint Id"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionAnalysisOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/v1/analytics/agreement": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "AI-SME agreement per subject",
+        "description": "Over the answers of frozen marked booklets that had both marks: the mean |AI - SME| as a percent of max and the share the SME changed. Per subject only, never per SME (D249).",
+        "operationId": "agreement_api_v1_analytics_agreement_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The unit's year, ignoring case.",
+              "title": "Year"
+            },
+            "description": "The unit's year, ignoring case."
+          },
+          {
+            "name": "subject_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One subject.",
+              "title": "Subject Id"
+            },
+            "description": "One subject."
+          },
+          {
+            "name": "exam_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The exam code of the paper, ignoring case.",
+              "title": "Exam Code"
+            },
+            "description": "The exam code of the paper, ignoring case."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgreementListOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/college/pass-percent": {
+      "get": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "The college's pass percentage",
+        "operationId": "get_pass_percent_api_v1_college_pass_percent_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassPercentOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "analytics"
+        ],
+        "summary": "Set the college's pass percentage",
+        "description": "A whole number from 1 to 100 (D250). Changes the figures read afterwards, never a mark, sheet or frozen record; audited with before and after.",
+        "operationId": "put_pass_percent_api_v1_college_pass_percent_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PassPercentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PassPercentOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/audit-events/options": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "What the audit log filters can choose",
+        "description": "The action groups, and every account of the college plus the system and the Tarn operator, as the actor filter takes them.",
+        "operationId": "options_api_v1_audit_events_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditOptionsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/audit-events": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "The college's audit log",
+        "description": "Newest first, 50 a page. Each event: time, action in the screen's words, the actor (name and role, or the system or a Tarn operator), the unit's code and, for content events, the question's, paper's or subject's code. Never before/after, booklets, students, roll numbers, marks or notes. Continue with `next` as `before`.",
+        "operationId": "events_api_v1_audit_events_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AuditGroup"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "One action group.",
+              "title": "Group"
+            },
+            "description": "One action group."
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A user's id, `system` or `operator`.",
+              "title": "Actor"
+            },
+            "description": "A user's id, `system` or `operator`."
+          },
+          {
+            "name": "unit_code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A unit's code, ignoring case.",
+              "title": "Unit Code"
+            },
+            "description": "A unit's code, ignoring case."
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day included (UTC).",
+              "title": "From"
+            },
+            "description": "First day included (UTC)."
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day included (UTC).",
+              "title": "To"
+            },
+            "description": "Last day included (UTC)."
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 80
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The previous page's `next`.",
+              "title": "Before"
+            },
+            "description": "The previous page's `next`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditEventsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
     "/api/v1/me/assignments/summary": {
       "get": {
         "tags": [
@@ -7820,6 +9446,905 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/api/v1/me/reports": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "My Reports figures (SME)",
+        "description": "Average turnaround (lifetime and the current academic year), on-time rate, units submitted and booklets approved in each of the last four calendar quarters, open units and booklets pending. Over the SME's own current units (credit follows the owner, D163). No accuracy score, speed or marks (D167, D226, D239).",
+        "operationId": "reports_api_v1_me_reports_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyReportOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "My notifications",
+        "description": "Newest first, paged, with the total and unread counts.",
+        "operationId": "list_notifications_api_v1_notifications_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPageOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/unread-count": {
+      "get": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "My unread notifications",
+        "operationId": "unread_count_api_v1_notifications_unread_count_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCountOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/notifications/{notification_id}/read": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Mark one notification read",
+        "operationId": "mark_read_api_v1_notifications__notification_id__read_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "notification_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Notification Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "post": {
+        "tags": [
+          "notifications"
+        ],
+        "summary": "Mark all my notifications read",
+        "operationId": "mark_all_read_api_v1_notifications_read_all_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkedReadOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/report-requests": {
+      "get": {
+        "tags": [
+          "report requests"
+        ],
+        "summary": "The college's report requests: waiting ones first, then the newest",
+        "operationId": "list_requests_api_v1_report_requests_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "requested",
+                    "initiated",
+                    "declined",
+                    "withdrawn"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReportRequestOut"
+                  },
+                  "title": "Response List Requests Api V1 Report Requests Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "report requests"
+        ],
+        "summary": "Ask the admin to file a report (Governor)",
+        "operationId": "create_api_v1_report_requests_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportRequestIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportRequestOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/report-requests/{report_request_id}": {
+      "get": {
+        "tags": [
+          "report requests"
+        ],
+        "summary": "One report request",
+        "operationId": "get_api_v1_report_requests__report_request_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportRequestOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/report-requests/{report_request_id}/withdraw": {
+      "post": {
+        "tags": [
+          "report requests"
+        ],
+        "summary": "Take back a waiting request (Governor)",
+        "operationId": "withdraw_api_v1_report_requests__report_request_id__withdraw_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportVersionIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportRequestOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/report-requests/{report_request_id}/initiate": {
+      "post": {
+        "tags": [
+          "report requests"
+        ],
+        "summary": "Record that the filing was passed to someone (admin)",
+        "operationId": "initiate_api_v1_report_requests__report_request_id__initiate_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportInitiateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportRequestOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/report-requests/{report_request_id}/decline": {
+      "post": {
+        "tags": [
+          "report requests"
+        ],
+        "summary": "Decline a request with a note (admin)",
+        "operationId": "decline_api_v1_report_requests__report_request_id__decline_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report_request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Report Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportDeclineIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportRequestOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Global search (SME)",
+        "description": "2 to 80 characters (after trimming). Units: code, paper title, exam code, year. Students: roll number from its start or name anywhere, in the SME's own units. Papers and schemas: title, exam code, descriptor. Questions: code, text, topic, keys. Only the SME's own units and subjects; at most 5 per group.",
+        "operationId": "search_api_v1_search_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "2 to 80 characters, checked in the core (no echo on refusal).",
+              "title": "Q"
+            },
+            "description": "2 to 80 characters, checked in the core (no echo on refusal)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        }
       }
     },
     "/api/v1/booklets/{booklet_id}/lock": {
@@ -9617,6 +12142,190 @@
         ],
         "title": "ActivityOut"
       },
+      "AgreementListOut": {
+        "properties": {
+          "filter": {
+            "$ref": "#/components/schemas/AnalyticsFilterOut"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/AgreementOut"
+            },
+            "type": "array",
+            "title": "Subjects"
+          }
+        },
+        "type": "object",
+        "required": [
+          "filter",
+          "subjects"
+        ],
+        "title": "AgreementListOut"
+      },
+      "AgreementOut": {
+        "properties": {
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Subject Id"
+          },
+          "subject_name": {
+            "type": "string",
+            "title": "Subject Name"
+          },
+          "subject_code": {
+            "type": "string",
+            "title": "Subject Code"
+          },
+          "compared": {
+            "type": "integer",
+            "title": "Compared",
+            "description": "Answers with an AI and an SME mark."
+          },
+          "mean_gap_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Gap Percent",
+            "description": "Mean |AI - SME| as a percent of the answer's max, one decimal."
+          },
+          "changed_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed Share"
+          },
+          "small_group": {
+            "type": "boolean",
+            "title": "Small Group"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject_id",
+          "subject_name",
+          "subject_code",
+          "compared",
+          "mean_gap_percent",
+          "changed_share",
+          "small_group"
+        ],
+        "title": "AgreementOut",
+        "description": "AI-SME agreement for one subject; never per SME (D249)."
+      },
+      "AnalyticsFilterOut": {
+        "properties": {
+          "year": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "subject_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Id"
+          },
+          "exam_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "year",
+          "subject_id",
+          "exam_code"
+        ],
+        "title": "AnalyticsFilterOut"
+      },
+      "AnalyticsOptionsOut": {
+        "properties": {
+          "years": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Years"
+          },
+          "subjects": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticsSubjectOut"
+            },
+            "type": "array",
+            "title": "Subjects"
+          },
+          "exam_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Exam Codes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "years",
+          "subjects",
+          "exam_codes"
+        ],
+        "title": "AnalyticsOptionsOut",
+        "description": "What the filters can choose: found in the college's frozen records only."
+      },
+      "AnalyticsSubjectOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "As frozen most recently."
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "code"
+        ],
+        "title": "AnalyticsSubjectOut"
+      },
       "AnswerTallyOut": {
         "properties": {
           "attempted": {
@@ -9815,6 +12524,344 @@
         "title": "AssignmentSummaryOut",
         "description": "The SME's own figures on My Assignments (P31, D216): their current units only."
       },
+      "AttentionOut": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "submitted",
+              "overdue"
+            ],
+            "title": "Kind",
+            "description": "Submitted: waiting for your sign-off. Overdue: open past its due date."
+          },
+          "unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Unit Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "year": {
+            "type": "string",
+            "title": "Year"
+          },
+          "paper_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paper Title",
+            "description": "None when the paper was deleted (D166)."
+          },
+          "subject_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Name"
+          },
+          "owner_name": {
+            "type": "string",
+            "title": "Owner Name"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Due Date"
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Submitted At",
+            "description": "The latest submission (submitted only)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "unit_id",
+          "code",
+          "year",
+          "paper_title",
+          "subject_name",
+          "owner_name",
+          "due_date",
+          "submitted_at"
+        ],
+        "title": "AttentionOut"
+      },
+      "AuditActorOptionOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "A user's id, `system` or `operator`: the `actor` filter."
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "admin",
+                  "sme",
+                  "governor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role",
+            "description": "None for the system and the Tarn operator."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "role"
+        ],
+        "title": "AuditActorOptionOut"
+      },
+      "AuditEventOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id",
+            "description": "The event's id (also the tie-breaker of the paging)."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action",
+            "description": "The action's code, for filtering and tests."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The action in the screen's words."
+          },
+          "group": {
+            "type": "string",
+            "enum": [
+              "access",
+              "units",
+              "marking",
+              "content",
+              "reports",
+              "system"
+            ],
+            "title": "Group"
+          },
+          "actor_kind": {
+            "type": "string",
+            "enum": [
+              "user",
+              "system",
+              "operator"
+            ],
+            "title": "Actor Kind"
+          },
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Name",
+            "description": "None for the system, a Tarn operator or a gone account."
+          },
+          "actor_role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "admin",
+                  "sme",
+                  "governor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Role"
+          },
+          "unit_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Code",
+            "description": "The unit the event concerns, if any."
+          },
+          "content_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Code",
+            "description": "The question's, paper's (exam code) or subject's code of a content event; None once the item is deleted."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "action",
+          "label",
+          "group",
+          "actor_kind",
+          "actor_id",
+          "actor_name",
+          "actor_role",
+          "unit_code",
+          "content_code"
+        ],
+        "title": "AuditEventOut",
+        "description": "One line of the log. There is no before/after, no booklet, student, roll number, mark\nor note here, by construction (D210, D254)."
+      },
+      "AuditEventsOut": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEventOut"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next",
+            "description": "Pass as `before` for the next page; None at the end."
+          }
+        },
+        "type": "object",
+        "required": [
+          "events",
+          "next"
+        ],
+        "title": "AuditEventsOut"
+      },
+      "AuditGroup": {
+        "type": "string",
+        "enum": [
+          "access",
+          "units",
+          "marking",
+          "content",
+          "reports",
+          "system"
+        ],
+        "title": "AuditGroup"
+      },
+      "AuditGroupOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "access",
+              "units",
+              "marking",
+              "content",
+              "reports",
+              "system"
+            ],
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "AuditGroupOut"
+      },
+      "AuditOptionsOut": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/AuditGroupOut"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "actors": {
+            "items": {
+              "$ref": "#/components/schemas/AuditActorOptionOut"
+            },
+            "type": "array",
+            "title": "Actors"
+          }
+        },
+        "type": "object",
+        "required": [
+          "groups",
+          "actors"
+        ],
+        "title": "AuditOptionsOut"
+      },
       "AvailabilityOut": {
         "properties": {
           "institution_id": {
@@ -9848,6 +12895,41 @@
           "available"
         ],
         "title": "AvailabilityOut"
+      },
+      "BlueprintHitOut": {
+        "properties": {
+          "blueprint_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Blueprint Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "exam_code": {
+            "type": "string",
+            "title": "Exam Code"
+          },
+          "descriptor": {
+            "type": "string",
+            "title": "Descriptor"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Subject Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "blueprint_id",
+          "title",
+          "exam_code",
+          "descriptor",
+          "subject_id"
+        ],
+        "title": "BlueprintHitOut"
       },
       "BlueprintOut": {
         "properties": {
@@ -9972,6 +13054,12 @@
             "type": "object",
             "title": "Document",
             "description": "The blueprint in the public form, see docs/api/blueprint.schema.json."
+          },
+          "structure_locked": {
+            "type": "boolean",
+            "title": "Structure Locked",
+            "description": "A booklet is pinned to a version of this paper (D222): a new version may change only the title, descriptor, description, target batch, duration and course code.",
+            "default": false
           }
         },
         "type": "object",
@@ -10730,6 +13818,19 @@
               }
             ],
             "title": "Weightage Note"
+          },
+          "descriptor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descriptor",
+            "description": "A paper's copy only; default the source's."
           }
         },
         "additionalProperties": false,
@@ -11828,6 +14929,19 @@
             ],
             "title": "Title",
             "description": "Default \"<title> paper\"."
+          },
+          "descriptor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Descriptor",
+            "description": "Default the schema's."
           }
         },
         "additionalProperties": false,
@@ -11885,6 +14999,95 @@
           "terms"
         ],
         "title": "GlossaryOut"
+      },
+      "GovernorSummaryOut": {
+        "properties": {
+          "academic_year": {
+            "$ref": "#/components/schemas/AcademicYearOut"
+          },
+          "units_waiting": {
+            "type": "integer",
+            "title": "Units Waiting",
+            "description": "Submitted units waiting for sign-off."
+          },
+          "overdue_units": {
+            "type": "integer",
+            "title": "Overdue Units",
+            "description": "Open units past their due date (D209)."
+          },
+          "frozen_this_year": {
+            "type": "integer",
+            "title": "Frozen This Year",
+            "description": "Units frozen in this academic year (UTC dates)."
+          },
+          "booklets_marked": {
+            "type": "integer",
+            "title": "Booklets Marked",
+            "description": "Approved booklets of the units frozen this academic year."
+          },
+          "booklets_unmarked": {
+            "type": "integer",
+            "title": "Booklets Unmarked",
+            "description": "Booklets frozen unmarked (absent, unreadable, other); not in the averages."
+          },
+          "mean_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Percent",
+            "description": "College mean of the marked booklets' percentages, one decimal; frozen records only (D249)."
+          },
+          "pass_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Rate",
+            "description": "Percent of the marked booklets at or above the pass percentage (D250)."
+          },
+          "pass_percent": {
+            "type": "integer",
+            "title": "Pass Percent",
+            "description": "The college's pass percentage (default 40)."
+          },
+          "open_report_requests": {
+            "type": "integer",
+            "title": "Open Report Requests",
+            "description": "0 until report requests are built (P43)."
+          },
+          "attention": {
+            "items": {
+              "$ref": "#/components/schemas/AttentionOut"
+            },
+            "type": "array",
+            "title": "Attention",
+            "description": "Submitted units, oldest first, then overdue units, soonest due first; at most 25 of each."
+          }
+        },
+        "type": "object",
+        "required": [
+          "academic_year",
+          "units_waiting",
+          "overdue_units",
+          "frozen_this_year",
+          "booklets_marked",
+          "booklets_unmarked",
+          "mean_percent",
+          "pass_rate",
+          "pass_percent",
+          "open_report_requests",
+          "attention"
+        ],
+        "title": "GovernorSummaryOut"
       },
       "GraphEdgeOut": {
         "properties": {
@@ -12177,6 +15380,165 @@
         ],
         "title": "GraphNodeOut"
       },
+      "GroupOut": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": "The subject or paper id, or the year text."
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The subject's name, the paper's title or the year."
+          },
+          "code": {
+            "type": "string",
+            "title": "Code",
+            "description": "The subject's code or the paper's exam code; empty for a year."
+          },
+          "booklets": {
+            "type": "integer",
+            "title": "Booklets"
+          },
+          "marked": {
+            "type": "integer",
+            "title": "Marked",
+            "description": "Approved booklets with marks to give."
+          },
+          "unmarked": {
+            "type": "integer",
+            "title": "Unmarked",
+            "description": "Absent, unreadable or other: left out of every figure."
+          },
+          "mean_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Percent"
+          },
+          "median_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Percent"
+          },
+          "lowest_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lowest Percent"
+          },
+          "highest_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highest Percent"
+          },
+          "passed": {
+            "type": "integer",
+            "title": "Passed"
+          },
+          "pass_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Rate"
+          },
+          "distribution": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Distribution",
+            "description": "Marked booklets per 10-point band, 0-10 % first (a band holds its lower edge; 100 % is in the last)."
+          },
+          "small_group": {
+            "type": "boolean",
+            "title": "Small Group",
+            "description": "Fewer than 5 marked booklets."
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "code",
+          "booklets",
+          "marked",
+          "unmarked",
+          "mean_percent",
+          "median_percent",
+          "lowest_percent",
+          "highest_percent",
+          "passed",
+          "pass_rate",
+          "distribution",
+          "small_group"
+        ],
+        "title": "GroupOut",
+        "description": "One subject, paper or year over frozen booklets (D249, D265). Percentages are one\ndecimal; null when no booklet is marked."
+      },
+      "GroupsOut": {
+        "properties": {
+          "by": {
+            "type": "string",
+            "enum": [
+              "subject",
+              "paper",
+              "year"
+            ],
+            "title": "By"
+          },
+          "filter": {
+            "$ref": "#/components/schemas/AnalyticsFilterOut"
+          },
+          "pass_percent": {
+            "type": "integer",
+            "title": "Pass Percent"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupOut"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "by",
+          "filter",
+          "pass_percent",
+          "groups"
+        ],
+        "title": "GroupsOut"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -12260,6 +15622,32 @@
             "examples": [
               "evaluator@institution.edu"
             ]
+          },
+          "employee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Id",
+            "description": "Optional (D225); blank = none."
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department",
+            "description": "Optional (D225); blank = none."
           },
           "subject_ids": {
             "items": {
@@ -12558,6 +15946,223 @@
         ],
         "title": "LoginIn"
       },
+      "MarkedReadOut": {
+        "properties": {
+          "marked": {
+            "type": "integer",
+            "title": "Marked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "marked"
+        ],
+        "title": "MarkedReadOut"
+      },
+      "MarksAnswerOut": {
+        "properties": {
+          "slot_label": {
+            "type": "string",
+            "title": "Slot Label"
+          },
+          "question_code": {
+            "type": "string",
+            "title": "Question Code"
+          },
+          "max_marks": {
+            "type": "number",
+            "title": "Max Marks"
+          },
+          "ai_mark": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Mark"
+          },
+          "sme_mark": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sme Mark",
+            "description": "None when the answer was not approved."
+          },
+          "counted": {
+            "type": "boolean",
+            "title": "Counted",
+            "description": "Counted on the last result sheet (best N, OR)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot_label",
+          "question_code",
+          "max_marks",
+          "ai_mark",
+          "sme_mark",
+          "counted"
+        ],
+        "title": "MarksAnswerOut"
+      },
+      "MarksRowOut": {
+        "properties": {
+          "booklet_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booklet Id"
+          },
+          "student_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Student Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "roll_number": {
+            "type": "string",
+            "title": "Roll Number"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "unmarked"
+            ],
+            "title": "Outcome"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "absent",
+                  "unreadable",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "description": "The SME's note on an unmarked booklet."
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
+          },
+          "max_marks": {
+            "type": "number",
+            "title": "Max Marks"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "sheets": {
+            "items": {
+              "$ref": "#/components/schemas/MarksSheetOut"
+            },
+            "type": "array",
+            "title": "Sheets"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/MarksAnswerOut"
+            },
+            "type": "array",
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "booklet_id",
+          "student_id",
+          "name",
+          "roll_number",
+          "outcome",
+          "reason",
+          "note",
+          "total",
+          "max_marks",
+          "percent",
+          "sheets",
+          "answers"
+        ],
+        "title": "MarksRowOut",
+        "description": "One student's booklet: never page images, OCR or answer text, remarks or tags."
+      },
+      "MarksSheetOut": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          },
+          "max_marks": {
+            "type": "number",
+            "title": "Max Marks"
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Issued At"
+          },
+          "pdf_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pdf Url",
+            "description": "Download for `view_marks`; None without a PDF."
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "total",
+          "max_marks",
+          "issued_at",
+          "pdf_url"
+        ],
+        "title": "MarksSheetOut"
+      },
       "MeOut": {
         "properties": {
           "user": {
@@ -12592,6 +16197,13 @@
                 "view_overview",
                 "view_progress",
                 "view_own_work",
+                "receive_notices",
+                "view_marks",
+                "view_workload",
+                "set_pass_percent",
+                "view_audit",
+                "request_reports",
+                "handle_report_requests",
                 "author_content",
                 "evaluate"
               ]
@@ -12671,6 +16283,255 @@
           "region"
         ],
         "title": "MoveBoundaryIn"
+      },
+      "MyReportOut": {
+        "properties": {
+          "academic_year": {
+            "$ref": "#/components/schemas/AcademicYearOut"
+          },
+          "turnaround_lifetime": {
+            "$ref": "#/components/schemas/TurnaroundOut"
+          },
+          "turnaround_year": {
+            "$ref": "#/components/schemas/TurnaroundOut",
+            "description": "Over units due in the academic year."
+          },
+          "on_time_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time Rate",
+            "description": "Units handed in on or before their due date (UTC), as a percent of the units handed in, one decimal; null with none."
+          },
+          "units_handed_in": {
+            "type": "integer",
+            "title": "Units Handed In",
+            "description": "Submitted and frozen units the rate is over."
+          },
+          "quarters": {
+            "items": {
+              "$ref": "#/components/schemas/QuarterOut"
+            },
+            "type": "array",
+            "title": "Quarters",
+            "description": "The last four calendar quarters, oldest first; the current one last."
+          },
+          "open_units": {
+            "type": "integer",
+            "title": "Open Units"
+          },
+          "booklets_pending": {
+            "type": "integer",
+            "title": "Booklets Pending",
+            "description": "Not approved yet, in the SME's open units."
+          }
+        },
+        "type": "object",
+        "required": [
+          "academic_year",
+          "turnaround_lifetime",
+          "turnaround_year",
+          "on_time_rate",
+          "units_handed_in",
+          "quarters",
+          "open_units",
+          "booklets_pending"
+        ],
+        "title": "MyReportOut",
+        "description": "The SME's own reports (P36, D226, D239): their current units only, never a mark."
+      },
+      "NotificationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "assigned",
+              "transferred_away",
+              "returned",
+              "request_done",
+              "request_declined",
+              "due_soon",
+              "overdue",
+              "unit_submitted",
+              "unit_frozen",
+              "report_requested",
+              "report_initiated",
+              "report_declined"
+            ],
+            "title": "Kind"
+          },
+          "unit_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Id"
+          },
+          "unit_code": {
+            "type": "string",
+            "title": "Unit Code",
+            "description": "Empty on a report request's notice."
+          },
+          "report_request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report Request Id"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "naac",
+                  "nirf",
+                  "university",
+                  "other"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "returned_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "admin",
+                  "governor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned By",
+            "description": "On a returned notice: who sent the unit back (P40)."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "read_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Read At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "unit_id",
+          "unit_code",
+          "created_at",
+          "read_at"
+        ],
+        "title": "NotificationOut",
+        "description": "One notice (D227, D241, D256): codes, dates and ids only; ``note`` is the return note.\nA notice is about a unit (``unit_id``, ``unit_code``) or, for the ``report_*`` kinds, a\nreport request (``report_request_id``, ``purpose``)."
+      },
+      "NotificationPageOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/NotificationOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "unread",
+          "limit",
+          "offset"
+        ],
+        "title": "NotificationPageOut"
       },
       "NumericCriterion": {
         "properties": {
@@ -13005,6 +16866,258 @@
         ],
         "title": "PageTextOut"
       },
+      "PaperCardOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Subject Id"
+          },
+          "subject_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Name"
+          },
+          "descriptor": {
+            "type": "string",
+            "title": "Descriptor"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "exam_code": {
+            "type": "string",
+            "title": "Exam Code"
+          },
+          "course_code": {
+            "type": "string",
+            "title": "Course Code"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Minutes"
+          },
+          "total_marks": {
+            "type": "number",
+            "title": "Total Marks"
+          },
+          "section_count": {
+            "type": "integer",
+            "title": "Section Count"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At",
+            "description": "When version 1 was saved."
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At",
+            "description": "When the newest version was saved."
+          },
+          "in_use": {
+            "type": "boolean",
+            "title": "In Use",
+            "description": "A unit uses this paper."
+          },
+          "from_schema": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Schema"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "title",
+          "subject_id",
+          "subject_name",
+          "descriptor",
+          "description",
+          "exam_code",
+          "course_code",
+          "duration_minutes",
+          "total_marks",
+          "section_count",
+          "created_at",
+          "updated_at",
+          "in_use",
+          "from_schema"
+        ],
+        "title": "PaperCardOut",
+        "description": "One card of Manage Question Papers (P34)."
+      },
+      "PaperIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Subject Id"
+          },
+          "descriptor": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Descriptor",
+            "default": ""
+          },
+          "schema_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schema Id",
+            "description": "Start from this schema of the same subject; else a starter paper."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "subject_id"
+        ],
+        "title": "PaperIn",
+        "description": "Create Question Paper (P34, modal 6)."
+      },
+      "PaperListOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PaperCardOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Papers matching the filters, not just this page."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "descriptors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Descriptors",
+            "description": "Descriptors of every paper in reach, for the filter and the suggestions."
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "descriptors"
+        ],
+        "title": "PaperListOut"
+      },
+      "PassPercentIn": {
+        "properties": {
+          "pass_percent": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Pass Percent",
+            "description": "A whole number from 1 to 100: at or above it passes."
+          }
+        },
+        "type": "object",
+        "required": [
+          "pass_percent"
+        ],
+        "title": "PassPercentIn"
+      },
+      "PassPercentOut": {
+        "properties": {
+          "pass_percent": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Pass Percent"
+          },
+          "default": {
+            "type": "integer",
+            "title": "Default",
+            "description": "40 (D250)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "pass_percent",
+          "default"
+        ],
+        "title": "PassPercentOut"
+      },
       "PolicyErrorOut": {
         "properties": {
           "detail": {
@@ -13025,6 +17138,49 @@
           "reasons"
         ],
         "title": "PolicyErrorOut"
+      },
+      "ProfileIn": {
+        "properties": {
+          "display_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Display Name"
+          },
+          "employee_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Id"
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "display_name",
+          "employee_id",
+          "department"
+        ],
+        "title": "ProfileIn",
+        "description": "An SME's name and staff details, as the admin sets them (P36, D225). Every field is\nsent: a blank employee ID or department clears it."
       },
       "ProgressOut": {
         "properties": {
@@ -13049,6 +17205,94 @@
           "units"
         ],
         "title": "ProgressOut"
+      },
+      "QuarterOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "examples": [
+              "2026 Q4"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "First day of the calendar quarter, included."
+          },
+          "end": {
+            "type": "string",
+            "format": "date",
+            "title": "End",
+            "description": "First day of the next quarter, excluded."
+          },
+          "units_submitted": {
+            "type": "integer",
+            "title": "Units Submitted",
+            "description": "Units whose latest submission fell in the quarter."
+          },
+          "booklets_approved": {
+            "type": "integer",
+            "title": "Booklets Approved",
+            "description": "Booklets whose first result sheet was issued in the quarter."
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "start",
+          "end",
+          "units_submitted",
+          "booklets_approved"
+        ],
+        "title": "QuarterOut"
+      },
+      "QuestionAnalysisOut": {
+        "properties": {
+          "paper_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Paper Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "versions": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Versions",
+            "description": "Every frozen version, newest first."
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "exam_code": {
+            "type": "string",
+            "title": "Exam Code"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/SlotOut"
+            },
+            "type": "array",
+            "title": "Slots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "paper_id",
+          "version",
+          "versions",
+          "title",
+          "exam_code",
+          "slots"
+        ],
+        "title": "QuestionAnalysisOut"
       },
       "QuestionCreateIn": {
         "properties": {
@@ -13146,6 +17390,37 @@
           "max_marks"
         ],
         "title": "QuestionCreateIn"
+      },
+      "QuestionHitOut": {
+        "properties": {
+          "question_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Question Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text",
+            "description": "The first line of the question, at most 120 characters."
+          },
+          "subject_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Subject Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question_id",
+          "code",
+          "text",
+          "subject_id"
+        ],
+        "title": "QuestionHitOut"
       },
       "QuestionOut": {
         "properties": {
@@ -13283,6 +17558,39 @@
         ],
         "title": "QuestionPageOut"
       },
+      "QuestionPaperUseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "exam_code": {
+            "type": "string",
+            "title": "Exam Code"
+          },
+          "open_units": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionUnitUseOut"
+            },
+            "type": "array",
+            "title": "Open Units",
+            "description": "The paper's units that are open, oldest first."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "exam_code",
+          "open_units"
+        ],
+        "title": "QuestionPaperUseOut"
+      },
       "QuestionSummaryOut": {
         "properties": {
           "id": {
@@ -13355,6 +17663,30 @@
           "key_count"
         ],
         "title": "QuestionSummaryOut"
+      },
+      "QuestionUnitUseOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "year": {
+            "type": "string",
+            "title": "Year"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "year"
+        ],
+        "title": "QuestionUnitUseOut"
       },
       "QuestionUpdateIn": {
         "properties": {
@@ -13438,6 +17770,23 @@
           "difficulty"
         ],
         "title": "QuestionUpdateIn"
+      },
+      "QuestionUsageOut": {
+        "properties": {
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionPaperUseOut"
+            },
+            "type": "array",
+            "title": "Papers",
+            "description": "Papers of my subjects whose newest version links the question, by title. A change to the question reaches each of them (D223)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "papers"
+        ],
+        "title": "QuestionUsageOut"
       },
       "ReadingOut": {
         "properties": {
@@ -14206,6 +18555,318 @@
         ],
         "title": "ReopenIn"
       },
+      "ReportDeclineIn": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "description": "The version the request was loaded at."
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "note"
+        ],
+        "title": "ReportDeclineIn"
+      },
+      "ReportInitiateIn": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "description": "The version the request was loaded at."
+          },
+          "passed_to_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Passed To Name",
+            "description": "Who the filing was passed to (a name)."
+          },
+          "passed_to_role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed To Role"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version",
+          "passed_to_name"
+        ],
+        "title": "ReportInitiateIn"
+      },
+      "ReportPersonOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ReportPersonOut"
+      },
+      "ReportRequestIn": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "naac",
+              "nirf",
+              "university",
+              "other"
+            ],
+            "title": "Purpose"
+          },
+          "scope": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Scope",
+            "description": "What the report covers: subjects, exams."
+          },
+          "period_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Period From"
+          },
+          "period_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Period To"
+          },
+          "needed_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed By"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "title",
+          "purpose",
+          "scope",
+          "period_from",
+          "period_to"
+        ],
+        "title": "ReportRequestIn"
+      },
+      "ReportRequestOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "naac",
+              "nirf",
+              "university",
+              "other"
+            ],
+            "title": "Purpose"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "period_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Period From"
+          },
+          "period_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Period To"
+          },
+          "needed_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed By"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "requested",
+              "initiated",
+              "declined",
+              "withdrawn"
+            ],
+            "title": "State"
+          },
+          "requested_by": {
+            "$ref": "#/components/schemas/ReportPersonOut"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          },
+          "passed_to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed To Name",
+            "description": "Initiated: who the filing was passed to."
+          },
+          "passed_to_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed To Role"
+          },
+          "decline_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decline Note",
+            "description": "Declined: the admin's note."
+          },
+          "closed_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportPersonOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "closed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed At"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "purpose",
+          "scope",
+          "period_from",
+          "period_to",
+          "needed_by",
+          "note",
+          "state",
+          "requested_by",
+          "requested_at",
+          "passed_to_name",
+          "passed_to_role",
+          "decline_note",
+          "closed_by",
+          "closed_at",
+          "version"
+        ],
+        "title": "ReportRequestOut"
+      },
+      "ReportVersionIn": {
+        "properties": {
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "description": "The version the request was loaded at."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "expected_version"
+        ],
+        "title": "ReportVersionIn"
+      },
       "ResegmentOut": {
         "properties": {
           "booklet_version": {
@@ -14882,6 +19543,55 @@
         ],
         "title": "SchemaListOut"
       },
+      "SearchOut": {
+        "properties": {
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/UnitHitOut"
+            },
+            "type": "array",
+            "title": "Units"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/StudentHitOut"
+            },
+            "type": "array",
+            "title": "Students"
+          },
+          "papers": {
+            "items": {
+              "$ref": "#/components/schemas/BlueprintHitOut"
+            },
+            "type": "array",
+            "title": "Papers"
+          },
+          "schemas": {
+            "items": {
+              "$ref": "#/components/schemas/BlueprintHitOut"
+            },
+            "type": "array",
+            "title": "Schemas"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionHitOut"
+            },
+            "type": "array",
+            "title": "Questions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "units",
+          "students",
+          "papers",
+          "schemas",
+          "questions"
+        ],
+        "title": "SearchOut",
+        "description": "At most 5 per group, over what the SME reaches (D228, D243)."
+      },
       "SecondOpinionOut": {
         "properties": {
           "scorer": {
@@ -15146,6 +19856,86 @@
           "reference_statement"
         ],
         "title": "SemanticParamsBody"
+      },
+      "SlotOut": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "description": "The answer slot, e.g. 7 or 12.a, in paper order."
+          },
+          "question_code": {
+            "type": "string",
+            "title": "Question Code"
+          },
+          "max_marks": {
+            "type": "number",
+            "title": "Max Marks"
+          },
+          "answers": {
+            "type": "integer",
+            "title": "Answers",
+            "description": "Answers of marked booklets with an SME mark."
+          },
+          "mean_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Percent",
+            "description": "SME mark as a percent of max, averaged."
+          },
+          "zero_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Zero Share",
+            "description": "Percent of those answers marked 0."
+          },
+          "compared": {
+            "type": "integer",
+            "title": "Compared",
+            "description": "Answers that also had an AI mark."
+          },
+          "changed_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed Share",
+            "description": "Percent of the compared answers whose SME mark differs from the AI's."
+          },
+          "small_group": {
+            "type": "boolean",
+            "title": "Small Group"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "question_code",
+          "max_marks",
+          "answers",
+          "mean_percent",
+          "zero_share",
+          "compared",
+          "changed_share",
+          "small_group"
+        ],
+        "title": "SlotOut"
       },
       "SlotResultOut": {
         "properties": {
@@ -15466,6 +20256,36 @@
           "edits"
         ],
         "title": "StudentGraphEditIn"
+      },
+      "StudentHitOut": {
+        "properties": {
+          "booklet_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Booklet Id"
+          },
+          "unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Unit Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "usn": {
+            "type": "string",
+            "title": "Usn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "booklet_id",
+          "unit_id",
+          "name",
+          "usn"
+        ],
+        "title": "StudentHitOut"
       },
       "StudentIn": {
         "properties": {
@@ -15910,6 +20730,33 @@
         ],
         "title": "TransferOut"
       },
+      "TurnaroundOut": {
+        "properties": {
+          "average_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Days",
+            "description": "Days from receiving a unit to its latest submission, one decimal; null with none."
+          },
+          "units": {
+            "type": "integer",
+            "title": "Units",
+            "description": "How many units the average is over."
+          }
+        },
+        "type": "object",
+        "required": [
+          "average_days",
+          "units"
+        ],
+        "title": "TurnaroundOut"
+      },
       "UnitBreakdownOut": {
         "properties": {
           "frozen": {
@@ -16178,6 +21025,56 @@
         ],
         "title": "UnitFrozenOut"
       },
+      "UnitHitOut": {
+        "properties": {
+          "unit_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Unit Id"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "paper_title": {
+            "type": "string",
+            "title": "Paper Title"
+          },
+          "exam_code": {
+            "type": "string",
+            "title": "Exam Code"
+          },
+          "year": {
+            "type": "string",
+            "title": "Year"
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Due Date"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "submitted",
+              "frozen"
+            ],
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unit_id",
+          "code",
+          "paper_title",
+          "exam_code",
+          "year",
+          "due_date",
+          "state"
+        ],
+        "title": "UnitHitOut"
+      },
       "UnitIn": {
         "properties": {
           "paper_id": {
@@ -16211,6 +21108,143 @@
           "due_date"
         ],
         "title": "UnitIn"
+      },
+      "UnitMarksOut": {
+        "properties": {
+          "unit": {
+            "$ref": "#/components/schemas/UnitOut"
+          },
+          "preview": {
+            "type": "boolean",
+            "title": "Preview",
+            "description": "True for a submitted unit: the frozen record it would get if frozen now, built by the freeze's own code (nothing saved)."
+          },
+          "summary": {
+            "$ref": "#/components/schemas/UnitMarksSummaryOut",
+            "description": "Over every booklet, whatever the filter."
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MarksRowOut"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "matching": {
+            "type": "integer",
+            "title": "Matching",
+            "description": "Rows that match the filter."
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unit",
+          "preview",
+          "summary",
+          "rows",
+          "matching",
+          "offset",
+          "limit"
+        ],
+        "title": "UnitMarksOut"
+      },
+      "UnitMarksSummaryOut": {
+        "properties": {
+          "booklets": {
+            "type": "integer",
+            "title": "Booklets"
+          },
+          "marked": {
+            "type": "integer",
+            "title": "Marked",
+            "description": "Approved booklets with marks to give."
+          },
+          "unmarked": {
+            "$ref": "#/components/schemas/UnmarkedCountsOut",
+            "description": "Booklets not marked, by reason."
+          },
+          "mean_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Percent",
+            "description": "Mean of the marked booklets' percentages, one decimal."
+          },
+          "pass_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pass Rate",
+            "description": "Share of marked booklets at or above the pass percentage, one decimal."
+          },
+          "pass_percent": {
+            "type": "integer",
+            "title": "Pass Percent",
+            "description": "The college's pass percentage (D250)."
+          },
+          "distribution": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Distribution",
+            "description": "Marked booklets per 10-point band: 0-10 %, 10-20 %, ... 90-100 %."
+          },
+          "answers_compared": {
+            "type": "integer",
+            "title": "Answers Compared",
+            "description": "Approved answers that had an AI mark."
+          },
+          "answers_changed": {
+            "type": "integer",
+            "title": "Answers Changed",
+            "description": "Those whose SME mark differs from the AI's."
+          },
+          "changed_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changed Share",
+            "description": "answers_changed as a percent of answers_compared, one decimal."
+          }
+        },
+        "type": "object",
+        "required": [
+          "booklets",
+          "marked",
+          "unmarked",
+          "mean_percent",
+          "pass_rate",
+          "pass_percent",
+          "distribution",
+          "answers_compared",
+          "answers_changed",
+          "changed_share"
+        ],
+        "title": "UnitMarksSummaryOut"
       },
       "UnitOut": {
         "properties": {
@@ -16623,10 +21657,26 @@
               }
             ]
           },
+          "returned_by_role": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "admin",
+                  "governor"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Returned By Role",
+            "description": "Who sent the unit back: the admin or the Governor (D252)."
+          },
           "return_note": {
             "type": "string",
             "title": "Return Note",
-            "description": "The admin's note when the unit was returned."
+            "description": "The note of the admin or the Governor when the unit was returned."
           }
         },
         "type": "object",
@@ -16672,6 +21722,29 @@
           "not_queued"
         ],
         "title": "UnitUploadOut"
+      },
+      "UnmarkedCountsOut": {
+        "properties": {
+          "absent": {
+            "type": "integer",
+            "title": "Absent"
+          },
+          "unreadable": {
+            "type": "integer",
+            "title": "Unreadable"
+          },
+          "other": {
+            "type": "integer",
+            "title": "Other"
+          }
+        },
+        "type": "object",
+        "required": [
+          "absent",
+          "unreadable",
+          "other"
+        ],
+        "title": "UnmarkedCountsOut"
       },
       "UnmarkedIn": {
         "properties": {
@@ -16733,6 +21806,19 @@
           "note"
         ],
         "title": "UnmarkedOut"
+      },
+      "UnreadCountOut": {
+        "properties": {
+          "unread": {
+            "type": "integer",
+            "title": "Unread"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unread"
+        ],
+        "title": "UnreadCountOut"
       },
       "UploadFileOut": {
         "properties": {
@@ -16868,6 +21954,30 @@
           "active": {
             "type": "boolean",
             "title": "Active"
+          },
+          "employee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employee Id",
+            "description": "Set by the admin (D225); staff data. Null when not set."
+          },
+          "department": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Department",
+            "description": "Set by the admin (D225)."
           }
         },
         "type": "object",
@@ -17024,6 +22134,184 @@
           "detail"
         ],
         "title": "WorkerOut"
+      },
+      "WorkloadOut": {
+        "properties": {
+          "smes": {
+            "items": {
+              "$ref": "#/components/schemas/WorkloadRowOut"
+            },
+            "type": "array",
+            "title": "Smes"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/WorkloadTotalsOut"
+          }
+        },
+        "type": "object",
+        "required": [
+          "smes",
+          "totals"
+        ],
+        "title": "WorkloadOut"
+      },
+      "WorkloadRowOut": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "idle",
+              "suspended"
+            ],
+            "title": "Status"
+          },
+          "open_units": {
+            "type": "integer",
+            "title": "Open Units"
+          },
+          "submitted_units": {
+            "type": "integer",
+            "title": "Submitted Units"
+          },
+          "frozen_units": {
+            "type": "integer",
+            "title": "Frozen Units"
+          },
+          "overdue_units": {
+            "type": "integer",
+            "title": "Overdue Units"
+          },
+          "booklets_pending": {
+            "type": "integer",
+            "title": "Booklets Pending",
+            "description": "Not approved, in open units (D209)."
+          },
+          "heavy_load": {
+            "type": "boolean",
+            "title": "Heavy Load",
+            "description": "More than 100 pending booklets."
+          },
+          "handed_in": {
+            "type": "integer",
+            "title": "Handed In",
+            "description": "Submitted and frozen units with a submission."
+          },
+          "on_time_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time Rate",
+            "description": "Percent handed in by the due date (latest submission, UTC date; D240)."
+          },
+          "average_turnaround_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Turnaround Days",
+            "description": "Days from receiving a unit to its latest submission, one decimal (D240)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "display_name",
+          "status",
+          "open_units",
+          "submitted_units",
+          "frozen_units",
+          "overdue_units",
+          "booklets_pending",
+          "heavy_load",
+          "handed_in",
+          "on_time_rate",
+          "average_turnaround_days"
+        ],
+        "title": "WorkloadRowOut",
+        "description": "One SME (D258, D268): counts and days only, never marks."
+      },
+      "WorkloadTotalsOut": {
+        "properties": {
+          "open_units": {
+            "type": "integer",
+            "title": "Open Units"
+          },
+          "submitted_units": {
+            "type": "integer",
+            "title": "Submitted Units"
+          },
+          "frozen_units": {
+            "type": "integer",
+            "title": "Frozen Units"
+          },
+          "overdue_units": {
+            "type": "integer",
+            "title": "Overdue Units"
+          },
+          "booklets_pending": {
+            "type": "integer",
+            "title": "Booklets Pending"
+          },
+          "handed_in": {
+            "type": "integer",
+            "title": "Handed In"
+          },
+          "on_time_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Time Rate",
+            "description": "Pooled over every unit handed in."
+          },
+          "average_turnaround_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Turnaround Days",
+            "description": "Pooled over every unit."
+          }
+        },
+        "type": "object",
+        "required": [
+          "open_units",
+          "submitted_units",
+          "frozen_units",
+          "overdue_units",
+          "booklets_pending",
+          "handed_in",
+          "on_time_rate",
+          "average_turnaround_days"
+        ],
+        "title": "WorkloadTotalsOut"
       }
     },
     "securitySchemes": {

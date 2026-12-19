@@ -6,7 +6,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from tarn_core.domain.tenancy import User
+from tarn_core.domain.tenancy import DEPARTMENT_MAX, EMPLOYEE_ID_MAX, User
 
 Email = Field(min_length=3, max_length=320, examples=["evaluator@institution.edu"])
 Password = Field(min_length=1, max_length=1024)
@@ -53,6 +53,10 @@ class UserOut(BaseModel):
         "(SME) or the Governor."
     )
     active: bool
+    employee_id: str | None = Field(
+        default=None, description="Set by the admin (D225); staff data. Null when not set."
+    )
+    department: str | None = Field(default=None, description="Set by the admin (D225).")
 
     @classmethod
     def of(cls, user: User) -> "UserOut":
@@ -63,6 +67,8 @@ class UserOut(BaseModel):
             email=user.email,
             role=user.role.value,
             active=user.active,
+            employee_id=user.employee_id,
+            department=user.department,
         )
 
 
@@ -95,6 +101,13 @@ CapabilityName = Literal[
     "view_overview",
     "view_progress",
     "view_own_work",
+    "receive_notices",
+    "view_marks",
+    "view_workload",
+    "set_pass_percent",
+    "view_audit",
+    "request_reports",
+    "handle_report_requests",
     "author_content",
     "evaluate",
 ]
@@ -207,11 +220,26 @@ class AccountOut(BaseModel):
 class InviteIn(_In):
     display_name: str = Field(min_length=1, max_length=200)
     email: str = Email
+    employee_id: str | None = Field(
+        default=None, max_length=EMPLOYEE_ID_MAX, description="Optional (D225); blank = none."
+    )
+    department: str | None = Field(
+        default=None, max_length=DEPARTMENT_MAX, description="Optional (D225); blank = none."
+    )
     subject_ids: list[UUID] = Field(
         default_factory=list,
         max_length=200,
         description="Subjects granted to the new SME at once (optional for now).",
     )
+
+
+class ProfileIn(_In):
+    """An SME's name and staff details, as the admin sets them (P36, D225). Every field is
+    sent: a blank employee ID or department clears it."""
+
+    display_name: str = Field(min_length=1, max_length=200)
+    employee_id: str | None = Field(max_length=EMPLOYEE_ID_MAX)
+    department: str | None = Field(max_length=DEPARTMENT_MAX)
 
 
 class AccountSubjectsOut(BaseModel):
@@ -329,6 +357,11 @@ class BlueprintOut(BlueprintSummaryOut):
     document: dict[str, Any] = Field(
         description="The blueprint in the public form, see docs/api/blueprint.schema.json."
     )
+    structure_locked: bool = Field(
+        False,
+        description="A booklet is pinned to a version of this paper (D222): a new version may "
+        "change only the title, descriptor, description, target batch, duration and course code.",
+    )
 
 
 class SchemaCardOut(BaseModel):
@@ -360,10 +393,56 @@ class CloneIn(_In):
     title: str | None = Field(None, max_length=200, description='Default "<title> (copy)".')
     target_batch: str | None = Field(None, max_length=100)
     weightage_note: str | None = Field(None, max_length=1000)
+    descriptor: str | None = Field(
+        None, max_length=50, description="A paper's copy only; default the source's."
+    )
 
 
 class GeneratePaperIn(_In):
     title: str | None = Field(None, max_length=200, description='Default "<title> paper".')
+    descriptor: str | None = Field(None, max_length=50, description="Default the schema's.")
+
+
+class PaperIn(_In):
+    """Create Question Paper (P34, modal 6)."""
+
+    title: str = Field(min_length=1, max_length=200)
+    subject_id: UUID
+    descriptor: str = Field("", max_length=50)
+    schema_id: UUID | None = Field(
+        None, description="Start from this schema of the same subject; else a starter paper."
+    )
+
+
+class PaperCardOut(BaseModel):
+    """One card of Manage Question Papers (P34)."""
+
+    id: UUID
+    version: int
+    title: str
+    subject_id: UUID
+    subject_name: str | None
+    descriptor: str
+    description: str
+    exam_code: str
+    course_code: str
+    duration_minutes: int | None
+    total_marks: float
+    section_count: int
+    created_at: datetime | None = Field(description="When version 1 was saved.")
+    updated_at: datetime | None = Field(description="When the newest version was saved.")
+    in_use: bool = Field(description="A unit uses this paper.")
+    from_schema: UUID | None
+
+
+class PaperListOut(BaseModel):
+    items: list[PaperCardOut]
+    total: int = Field(description="Papers matching the filters, not just this page.")
+    limit: int
+    offset: int
+    descriptors: list[str] = Field(
+        description="Descriptors of every paper in reach, for the filter and the suggestions."
+    )
 
 
 # --- question bank ----------------------------------------------------------------------------
@@ -794,7 +873,12 @@ class UnitSubmissionOut(BaseModel):
     unmarked: list[UnmarkedOut] = Field(description="Booklets not marked, with the reason.")
     returned_at: datetime | None
     returned_by: UnitOwnerOut | None
-    return_note: str = Field(description="The admin's note when the unit was returned.")
+    returned_by_role: Literal["admin", "governor"] | None = Field(
+        default=None, description="Who sent the unit back: the admin or the Governor (D252)."
+    )
+    return_note: str = Field(
+        description="The note of the admin or the Governor when the unit was returned."
+    )
 
 
 class UnitFrozenOut(BaseModel):
@@ -935,9 +1019,108 @@ class FrozenRecordOut(BaseModel):
     booklets: list[FrozenBookletOut]
 
 
+MarksOutcomeName = Literal["approved", "unmarked"]
+
+
+class UnmarkedCountsOut(BaseModel):
+    absent: int
+    unreadable: int
+    other: int
+
+
+class UnitMarksSummaryOut(BaseModel):
+    booklets: int
+    marked: int = Field(description="Approved booklets with marks to give.")
+    unmarked: UnmarkedCountsOut = Field(description="Booklets not marked, by reason.")
+    mean_percent: float | None = Field(
+        description="Mean of the marked booklets' percentages, one decimal."
+    )
+    pass_rate: float | None = Field(
+        description="Share of marked booklets at or above the pass percentage, one decimal."
+    )
+    pass_percent: int = Field(description="The college's pass percentage (D250).")
+    distribution: list[int] = Field(
+        description="Marked booklets per 10-point band: 0-10 %, 10-20 %, ... 90-100 %."
+    )
+    answers_compared: int = Field(description="Approved answers that had an AI mark.")
+    answers_changed: int = Field(description="Those whose SME mark differs from the AI's.")
+    changed_share: float | None = Field(
+        description="answers_changed as a percent of answers_compared, one decimal."
+    )
+
+
+class MarksSheetOut(BaseModel):
+    version: int
+    total: float
+    max_marks: float
+    issued_at: datetime
+    pdf_url: str | None = Field(description="Download for `view_marks`; None without a PDF.")
+
+
+class MarksAnswerOut(BaseModel):
+    slot_label: str
+    question_code: str
+    max_marks: float
+    ai_mark: float | None
+    sme_mark: float | None = Field(description="None when the answer was not approved.")
+    counted: bool = Field(description="Counted on the last result sheet (best N, OR).")
+
+
+class MarksRowOut(BaseModel):
+    """One student's booklet: never page images, OCR or answer text, remarks or tags."""
+
+    booklet_id: UUID
+    student_id: UUID
+    name: str
+    roll_number: str
+    outcome: MarksOutcomeName
+    reason: UnmarkedReasonName | None
+    note: str = Field(description="The SME's note on an unmarked booklet.")
+    total: float | None
+    max_marks: float
+    percent: float | None
+    sheets: list[MarksSheetOut]
+    answers: list[MarksAnswerOut]
+
+
+class UnitMarksOut(BaseModel):
+    unit: UnitOut
+    preview: bool = Field(
+        description="True for a submitted unit: the frozen record it would get if frozen now, "
+        "built by the freeze's own code (nothing saved)."
+    )
+    summary: UnitMarksSummaryOut = Field(description="Over every booklet, whatever the filter.")
+    rows: list[MarksRowOut]
+    matching: int = Field(description="Rows that match the filter.")
+    offset: int
+    limit: int
+
+
 class DeletionCheckOut(BaseModel):
     allowed: bool
     blockers: list[str] = Field(description="Why it cannot be deleted yet, one line each.")
+
+
+class QuestionUnitUseOut(BaseModel):
+    id: UUID
+    code: str
+    year: str
+
+
+class QuestionPaperUseOut(BaseModel):
+    id: UUID
+    title: str
+    exam_code: str
+    open_units: list[QuestionUnitUseOut] = Field(
+        description="The paper's units that are open, oldest first."
+    )
+
+
+class QuestionUsageOut(BaseModel):
+    papers: list[QuestionPaperUseOut] = Field(
+        description="Papers of my subjects whose newest version links the question, by title. "
+        "A change to the question reaches each of them (D223)."
+    )
 
 
 class TransferOut(BaseModel):
@@ -1516,6 +1699,42 @@ class AssignmentSummaryOut(BaseModel):
     turnaround_units: int = Field(description="How many units the average is over.")
 
 
+class TurnaroundOut(BaseModel):
+    average_days: float | None = Field(
+        description="Days from receiving a unit to its latest submission, one decimal; null "
+        "with none."
+    )
+    units: int = Field(description="How many units the average is over.")
+
+
+class QuarterOut(BaseModel):
+    label: str = Field(examples=["2026 Q4"])
+    start: date = Field(description="First day of the calendar quarter, included.")
+    end: date = Field(description="First day of the next quarter, excluded.")
+    units_submitted: int = Field(description="Units whose latest submission fell in the quarter.")
+    booklets_approved: int = Field(
+        description="Booklets whose first result sheet was issued in the quarter."
+    )
+
+
+class MyReportOut(BaseModel):
+    """The SME's own reports (P36, D226, D239): their current units only, never a mark."""
+
+    academic_year: AcademicYearOut
+    turnaround_lifetime: TurnaroundOut
+    turnaround_year: TurnaroundOut = Field(description="Over units due in the academic year.")
+    on_time_rate: float | None = Field(
+        description="Units handed in on or before their due date (UTC), as a percent of the "
+        "units handed in, one decimal; null with none."
+    )
+    units_handed_in: int = Field(description="Submitted and frozen units the rate is over.")
+    quarters: list[QuarterOut] = Field(
+        description="The last four calendar quarters, oldest first; the current one last."
+    )
+    open_units: int
+    booklets_pending: int = Field(description="Not approved yet, in the SME's open units.")
+
+
 class SmeProgressOut(BaseModel):
     user_id: UUID
     display_name: str
@@ -1551,3 +1770,392 @@ class UnitProgressOut(BaseModel):
 class ProgressOut(BaseModel):
     smes: list[SmeProgressOut]
     units: list[UnitProgressOut]
+
+
+# --- notifications and search (P37) ---------------------------------------------------------
+
+NotificationKindName = Literal[
+    "assigned",
+    "transferred_away",
+    "returned",
+    "request_done",
+    "request_declined",
+    "due_soon",
+    "overdue",
+    "unit_submitted",
+    "unit_frozen",
+    "report_requested",
+    "report_initiated",
+    "report_declined",
+]
+
+
+class NotificationOut(BaseModel):
+    """One notice (D227, D241, D256): codes, dates and ids only; ``note`` is the return note.
+    A notice is about a unit (``unit_id``, ``unit_code``) or, for the ``report_*`` kinds, a
+    report request (``report_request_id``, ``purpose``)."""
+
+    id: UUID
+    kind: NotificationKindName
+    unit_id: UUID | None
+    unit_code: str = Field(description="Empty on a report request's notice.")
+    report_request_id: UUID | None = None
+    purpose: Literal["naac", "nirf", "university", "other"] | None = None
+    due_date: date | None = None
+    request_id: UUID | None = None
+    note: str | None = None
+    returned_by: Literal["admin", "governor"] | None = Field(
+        default=None, description="On a returned notice: who sent the unit back (P40)."
+    )
+    created_at: datetime
+    read_at: datetime | None
+
+
+class NotificationPageOut(BaseModel):
+    items: list[NotificationOut]
+    total: int
+    unread: int
+    limit: int
+    offset: int
+
+
+class UnreadCountOut(BaseModel):
+    unread: int
+
+
+class MarkedReadOut(BaseModel):
+    marked: int
+
+
+class UnitHitOut(BaseModel):
+    unit_id: UUID
+    code: str
+    paper_title: str
+    exam_code: str
+    year: str
+    due_date: date
+    state: UnitStateName
+
+
+class StudentHitOut(BaseModel):
+    booklet_id: UUID
+    unit_id: UUID
+    name: str
+    usn: str
+
+
+class BlueprintHitOut(BaseModel):
+    blueprint_id: UUID
+    title: str
+    exam_code: str
+    descriptor: str
+    subject_id: UUID
+
+
+class QuestionHitOut(BaseModel):
+    question_id: UUID
+    code: str
+    text: str = Field(description="The first line of the question, at most 120 characters.")
+    subject_id: UUID
+
+
+class SearchOut(BaseModel):
+    """At most 5 per group, over what the SME reaches (D228, D243)."""
+
+    units: list[UnitHitOut]
+    students: list[StudentHitOut]
+    papers: list[BlueprintHitOut]
+    schemas: list[BlueprintHitOut]
+    questions: list[QuestionHitOut]
+
+
+# --- the Governor's dashboard (P39, D247-D250, D261) --------------------------------------------
+
+
+class AttentionOut(BaseModel):
+    kind: Literal["submitted", "overdue"] = Field(
+        description="Submitted: waiting for your sign-off. Overdue: open past its due date."
+    )
+    unit_id: UUID
+    code: str
+    year: str
+    paper_title: str | None = Field(description="None when the paper was deleted (D166).")
+    subject_name: str | None
+    owner_name: str
+    due_date: date
+    submitted_at: datetime | None = Field(description="The latest submission (submitted only).")
+
+
+class GovernorSummaryOut(BaseModel):
+    academic_year: AcademicYearOut
+    units_waiting: int = Field(description="Submitted units waiting for sign-off.")
+    overdue_units: int = Field(description="Open units past their due date (D209).")
+    frozen_this_year: int = Field(description="Units frozen in this academic year (UTC dates).")
+    booklets_marked: int = Field(
+        description="Approved booklets of the units frozen this academic year."
+    )
+    booklets_unmarked: int = Field(
+        description="Booklets frozen unmarked (absent, unreadable, other); not in the averages."
+    )
+    mean_percent: float | None = Field(
+        description="College mean of the marked booklets' percentages, one decimal; frozen "
+        "records only (D249)."
+    )
+    pass_rate: float | None = Field(
+        description="Percent of the marked booklets at or above the pass percentage (D250)."
+    )
+    pass_percent: int = Field(description="The college's pass percentage (default 40).")
+    open_report_requests: int = Field(description="0 until report requests are built (P43).")
+    attention: list[AttentionOut] = Field(
+        description="Submitted units, oldest first, then overdue units, soonest due first; at "
+        "most 25 of each."
+    )
+
+
+# --- the Governor's analytics and SME workload (P41; D249, D250, D265-D268) -------------------
+
+
+class AnalyticsSubjectOut(BaseModel):
+    id: UUID
+    name: str = Field(description="As frozen most recently.")
+    code: str
+
+
+class AnalyticsOptionsOut(BaseModel):
+    """What the filters can choose: found in the college's frozen records only."""
+
+    years: list[str]
+    subjects: list[AnalyticsSubjectOut]
+    exam_codes: list[str]
+
+
+class AnalyticsFilterOut(BaseModel):
+    year: str | None
+    subject_id: UUID | None
+    exam_code: str | None
+
+
+class GroupOut(BaseModel):
+    """One subject, paper or year over frozen booklets (D249, D265). Percentages are one
+    decimal; null when no booklet is marked."""
+
+    key: str = Field(description="The subject or paper id, or the year text.")
+    label: str = Field(description="The subject's name, the paper's title or the year.")
+    code: str = Field(description="The subject's code or the paper's exam code; empty for a year.")
+    booklets: int
+    marked: int = Field(description="Approved booklets with marks to give.")
+    unmarked: int = Field(description="Absent, unreadable or other: left out of every figure.")
+    mean_percent: float | None
+    median_percent: float | None
+    lowest_percent: float | None
+    highest_percent: float | None
+    passed: int
+    pass_rate: float | None
+    distribution: list[int] = Field(
+        description="Marked booklets per 10-point band, 0-10 % first (a band holds its lower "
+        "edge; 100 % is in the last)."
+    )
+    small_group: bool = Field(description="Fewer than 5 marked booklets.")
+
+
+class GroupsOut(BaseModel):
+    by: Literal["subject", "paper", "year"]
+    filter: AnalyticsFilterOut
+    pass_percent: int
+    groups: list[GroupOut]
+
+
+class SlotOut(BaseModel):
+    label: str = Field(description="The answer slot, e.g. 7 or 12.a, in paper order.")
+    question_code: str
+    max_marks: float
+    answers: int = Field(description="Answers of marked booklets with an SME mark.")
+    mean_percent: float | None = Field(description="SME mark as a percent of max, averaged.")
+    zero_share: float | None = Field(description="Percent of those answers marked 0.")
+    compared: int = Field(description="Answers that also had an AI mark.")
+    changed_share: float | None = Field(
+        description="Percent of the compared answers whose SME mark differs from the AI's."
+    )
+    small_group: bool
+
+
+class QuestionAnalysisOut(BaseModel):
+    paper_id: UUID
+    version: int
+    versions: list[int] = Field(description="Every frozen version, newest first.")
+    title: str
+    exam_code: str
+    slots: list[SlotOut]
+
+
+class AgreementOut(BaseModel):
+    """AI-SME agreement for one subject; never per SME (D249)."""
+
+    subject_id: UUID
+    subject_name: str
+    subject_code: str
+    compared: int = Field(description="Answers with an AI and an SME mark.")
+    mean_gap_percent: float | None = Field(
+        description="Mean |AI - SME| as a percent of the answer's max, one decimal."
+    )
+    changed_share: float | None
+    small_group: bool
+
+
+class AgreementListOut(BaseModel):
+    filter: AnalyticsFilterOut
+    subjects: list[AgreementOut]
+
+
+class PassPercentOut(BaseModel):
+    pass_percent: int = Field(ge=1, le=100)
+    default: int = Field(description="40 (D250).")
+
+
+class PassPercentIn(BaseModel):
+    pass_percent: int = Field(
+        ge=1, le=100, description="A whole number from 1 to 100: at or above it passes."
+    )
+
+
+class WorkloadRowOut(BaseModel):
+    """One SME (D258, D268): counts and days only, never marks."""
+
+    user_id: UUID
+    display_name: str
+    status: Literal["active", "idle", "suspended"]
+    open_units: int
+    submitted_units: int
+    frozen_units: int
+    overdue_units: int
+    booklets_pending: int = Field(description="Not approved, in open units (D209).")
+    heavy_load: bool = Field(description="More than 100 pending booklets.")
+    handed_in: int = Field(description="Submitted and frozen units with a submission.")
+    on_time_rate: float | None = Field(
+        description="Percent handed in by the due date (latest submission, UTC date; D240)."
+    )
+    average_turnaround_days: float | None = Field(
+        description="Days from receiving a unit to its latest submission, one decimal (D240)."
+    )
+
+
+class WorkloadTotalsOut(BaseModel):
+    open_units: int
+    submitted_units: int
+    frozen_units: int
+    overdue_units: int
+    booklets_pending: int
+    handed_in: int
+    on_time_rate: float | None = Field(description="Pooled over every unit handed in.")
+    average_turnaround_days: float | None = Field(description="Pooled over every unit.")
+
+
+class WorkloadOut(BaseModel):
+    smes: list[WorkloadRowOut]
+    totals: WorkloadTotalsOut
+
+
+# --- the Governor's audit log (P42, D254) ------------------------------------------------------
+
+
+class AuditGroupOut(BaseModel):
+    key: Literal["access", "units", "marking", "content", "reports", "system"]
+    label: str
+
+
+class AuditActorOptionOut(BaseModel):
+    key: str = Field(description="A user's id, `system` or `operator`: the `actor` filter.")
+    name: str
+    role: Literal["admin", "sme", "governor"] | None = Field(
+        description="None for the system and the Tarn operator."
+    )
+
+
+class AuditOptionsOut(BaseModel):
+    groups: list[AuditGroupOut]
+    actors: list[AuditActorOptionOut]
+
+
+class AuditEventOut(BaseModel):
+    """One line of the log. There is no before/after, no booklet, student, roll number, mark
+    or note here, by construction (D210, D254)."""
+
+    id: UUID = Field(description="The event's id (also the tie-breaker of the paging).")
+    at: datetime
+    action: str = Field(description="The action's code, for filtering and tests.")
+    label: str = Field(description="The action in the screen's words.")
+    group: Literal["access", "units", "marking", "content", "reports", "system"]
+    actor_kind: Literal["user", "system", "operator"]
+    actor_id: UUID | None
+    actor_name: str | None = Field(
+        description="None for the system, a Tarn operator or a gone account."
+    )
+    actor_role: Literal["admin", "sme", "governor"] | None
+    unit_code: str | None = Field(description="The unit the event concerns, if any.")
+    content_code: str | None = Field(
+        description="The question's, paper's (exam code) or subject's code of a content event; "
+        "None once the item is deleted."
+    )
+
+
+class AuditEventsOut(BaseModel):
+    events: list[AuditEventOut]
+    next: str | None = Field(description="Pass as `before` for the next page; None at the end.")
+
+
+# --- report requests (P43, D255) -------------------------------------------------------------
+
+ReportPurposeName = Literal["naac", "nirf", "university", "other"]
+ReportStateName = Literal["requested", "initiated", "declined", "withdrawn"]
+
+
+class ReportRequestIn(_In):
+    title: str = Field(min_length=1, max_length=120)
+    purpose: ReportPurposeName
+    scope: str = Field(
+        min_length=1, max_length=500, description="What the report covers: subjects, exams."
+    )
+    period_from: date
+    period_to: date
+    needed_by: date | None = None
+    note: str = Field(default="", max_length=500)
+
+
+class ReportVersionIn(_In):
+    expected_version: int = Field(ge=1, description="The version the request was loaded at.")
+
+
+class ReportInitiateIn(ReportVersionIn):
+    passed_to_name: str = Field(
+        min_length=1, max_length=120, description="Who the filing was passed to (a name)."
+    )
+    passed_to_role: str | None = Field(default=None, max_length=120)
+
+
+class ReportDeclineIn(ReportVersionIn):
+    note: str = Field(min_length=1, max_length=500)
+
+
+class ReportPersonOut(BaseModel):
+    id: UUID
+    name: str
+
+
+class ReportRequestOut(BaseModel):
+    id: UUID
+    title: str
+    purpose: ReportPurposeName
+    scope: str
+    period_from: date
+    period_to: date
+    needed_by: date | None
+    note: str
+    state: ReportStateName
+    requested_by: ReportPersonOut
+    requested_at: datetime
+    passed_to_name: str | None = Field(description="Initiated: who the filing was passed to.")
+    passed_to_role: str | None
+    decline_note: str | None = Field(description="Declined: the admin's note.")
+    closed_by: ReportPersonOut | None
+    closed_at: datetime | None
+    version: int

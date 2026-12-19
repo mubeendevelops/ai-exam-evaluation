@@ -16,6 +16,7 @@ from sqlalchemy import (
     Integer,
     MetaData,
     Numeric,
+    SmallInteger,
     Table,
     Text,
     Uuid,
@@ -85,6 +86,7 @@ colleges = Table(
     _text("name"),
     _text("code"),
     Column("llm_scoring", Boolean(), nullable=False, server_default="false"),
+    Column("pass_percent", SmallInteger(), nullable=False, server_default="40"),
     Column("created_at", DateTime(timezone=True), nullable=False, server_default=func.now()),
 )
 
@@ -220,6 +222,8 @@ users = Table(
     Column("active", Boolean(), nullable=False),
     _seq(),
     Column("removed_at", DateTime(timezone=True), nullable=True),
+    _text("employee_id", nullable=True),
+    _text("department", nullable=True),
 )
 
 # An SME's subjects (P24, migration 0013, D160).
@@ -283,6 +287,47 @@ delegation_requests = Table(
     Column("note", Text(), nullable=False, server_default=""),
     _seq(),
     _uuid("suggested_to", nullable=True),  # 0018
+)
+
+# SME notifications (P37, migration 0022, D241).
+notifications = Table(
+    "notifications",
+    metadata,
+    _uuid("college_id", primary_key=True),
+    _uuid("id", primary_key=True),
+    _uuid("user_id"),
+    _text("kind"),
+    _uuid("unit_id", nullable=True),  # 0026: None on a report request's notice
+    Column("day", Date(), nullable=False),
+    Column("payload", JSONB(), nullable=False),
+    Column("created_at", DateTime(timezone=True), nullable=False),
+    Column("read_at", DateTime(timezone=True), nullable=True),
+    _uuid("report_request_id", nullable=True),  # 0026
+)
+
+# The Governor's report requests (P43, migration 0026, D255).
+report_requests = Table(
+    "report_requests",
+    metadata,
+    _uuid("college_id", primary_key=True),
+    _uuid("id", primary_key=True),
+    _text("title"),
+    _text("purpose"),
+    _text("scope"),
+    Column("period_from", Date(), nullable=False),
+    Column("period_to", Date(), nullable=False),
+    Column("needed_by", Date(), nullable=True),
+    Column("note", Text(), nullable=False, server_default=""),
+    _uuid("requested_by"),
+    Column("requested_at", DateTime(timezone=True), nullable=False),
+    Column("state", Text(), nullable=False, server_default="requested"),
+    _text("passed_to_name", nullable=True),
+    _text("passed_to_role", nullable=True),
+    _text("decline_note", nullable=True),
+    _uuid("closed_by", nullable=True),
+    Column("closed_at", DateTime(timezone=True), nullable=True),
+    Column("version", Integer(), nullable=False, server_default="1"),
+    _seq(),
 )
 
 unit_transfers = Table(
@@ -716,6 +761,8 @@ COLLEGE_TABLES: tuple[Table, ...] = (
     units,
     delegation_requests,
     unit_transfers,
+    report_requests,
+    notifications,
     unit_submissions,
     unmarked_booklets,
     frozen_units,

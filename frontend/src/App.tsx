@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router'
-import { RedirectIfSignedIn, RequireAuth, RequireCapability, RequireGovernor } from './auth/guards'
+import { RedirectIfSignedIn, RequireAuth, RequireCapability } from './auth/guards'
 import { AppShell } from './components/app/AppShell'
 import { PublicLayout } from './components/public/PublicLayout'
 import AcceptInvitePage from './pages/AcceptInvitePage'
@@ -8,24 +8,34 @@ import SmeDirectoryPage from './pages/admin/SmeDirectoryPage'
 import RedistributePage from './pages/admin/RedistributePage'
 import { OverviewPage } from './pages/admin/OverviewPage'
 import { ProgressPage } from './pages/admin/ProgressPage'
-import { ReportsPage } from './pages/admin/sections'
+import AdminReportsPage from './pages/admin/ReportsPage'
 import StudentsPage from './pages/admin/StudentsPage'
 import UnitDetailPage from './pages/admin/UnitDetailPage'
 import UnitsPage from './pages/admin/UnitsPage'
 import EvaluatePage from './pages/EvaluatePage'
 import ForgotPasswordPage from './pages/ForgotPasswordPage'
-import GovernorPage from './pages/GovernorPage'
+import GovernorDashboardPage from './pages/governor/DashboardPage'
+import SignOffPage from './pages/governor/SignOffPage'
+import UnitReviewPage from './pages/governor/UnitReviewPage'
+import GovernorProfilePage from './pages/governor/ProfilePage'
+import AnalyticsPage from './pages/governor/AnalyticsPage'
+import AuditPage from './pages/governor/AuditPage'
+import ReportRequestsPage from './pages/governor/ReportRequestsPage'
+import WorkloadPage from './pages/governor/WorkloadPage'
 import LandingPage from './pages/LandingPage'
-import QnaPage from './pages/QnaPage'
 import RecoverPage from './pages/RecoverPage'
 import ResetPasswordPage from './pages/ResetPasswordPage'
-import SchemaPage from './pages/SchemaPage'
 import MyAssignmentsPage from './pages/sme/MyAssignmentsPage'
+import PaperEditorPage from './pages/sme/PaperEditorPage'
+import PapersPage from './pages/sme/PapersPage'
+import ProfilePage from './pages/sme/ProfilePage'
+import QuestionEditorPage from './pages/sme/QuestionEditorPage'
 import QuestionListPage from './pages/sme/QuestionListPage'
+import QuestionsPage from './pages/sme/QuestionsPage'
+import ReportsPage from './pages/sme/ReportsPage'
 import SchemaEditorPage from './pages/sme/SchemaEditorPage'
 import SchemasPage from './pages/sme/SchemasPage'
 import StudentListPage from './pages/sme/StudentListPage'
-import * as Sme from './pages/sme/sections'
 import VerifyEmailPage from './pages/VerifyEmailPage'
 
 /**
@@ -55,18 +65,23 @@ export default function App() {
               <Route index element={<MyAssignmentsPage />} />
               <Route path="units/:unitId" element={<StudentListPage />} />
               <Route path="units/:unitId/booklets/:bookletId" element={<QuestionListPage />} />
-              <Route path="papers" element={<Sme.PapersPage />} />
+              <Route path="papers" element={<PapersPage />} />
+              <Route path="papers/:blueprintId" element={<PaperEditorPage />} />
+              <Route path="questions" element={<QuestionsPage />} />
+              <Route path="questions/new" element={<QuestionEditorPage />} />
+              <Route path="questions/:questionId" element={<QuestionEditorPage />} />
               <Route path="schemas" element={<SchemasPage />} />
               <Route path="schemas/:blueprintId" element={<SchemaEditorPage />} />
               <Route path="schema" element={<Navigate to="/sme/schemas" replace />} />
-              <Route path="profile" element={<Sme.ProfilePage />} />
-              <Route path="reports" element={<Sme.ReportsPage />} />
+              <Route path="profile" element={<ProfilePage />} />
+              <Route path="reports" element={<ReportsPage />} />
               <Route path="*" element={<Navigate to="/sme" replace />} />
             </Route>
           </Route>
           <Route element={<RequireCapability capability="author_content" />}>
-            <Route path="qna" element={<QnaPage />} />
-            <Route path="schema" element={<SchemaPage />} />
+            {/* The older Schema Designer went in P34 and the Q&A DB page in P35 (D215). */}
+            <Route path="schema" element={<Navigate to="/sme/papers" replace />} />
+            <Route path="qna" element={<Navigate to="/sme/questions" replace />} />
           </Route>
           <Route element={<RequireCapability capability="evaluate" />}>
             <Route path="evaluate" element={<EvaluatePage />} />
@@ -80,12 +95,24 @@ export default function App() {
               <Route path="upload/students" element={<StudentsPage />} />
               <Route path="progress" element={<ProgressPage />} />
               <Route path="redistribute" element={<RedistributePage />} />
-              <Route path="reports" element={<ReportsPage />} />
+              <Route path="reports" element={<AdminReportsPage />} />
               <Route path="*" element={<Navigate to="/admin" replace />} />
             </Route>
           </Route>
-          <Route element={<RequireGovernor />}>
-            <Route path="governor" element={<GovernorPage />} />
+          {/* The Governor portal (Stage H, P39, D247); Sign-off and the unit review since P40;
+              Analytics and SME Workload since P41; the audit log P42; report requests P43. */}
+          <Route element={<RequireCapability capability="view_marks" />}>
+            <Route path="governor">
+              <Route index element={<GovernorDashboardPage />} />
+              <Route path="units" element={<SignOffPage />} />
+              <Route path="units/:unitId" element={<UnitReviewPage />} />
+              <Route path="analytics" element={<AnalyticsPage />} />
+              <Route path="workload" element={<WorkloadPage />} />
+              <Route path="audit" element={<AuditPage />} />
+              <Route path="reports" element={<ReportRequestsPage />} />
+              <Route path="profile" element={<GovernorProfilePage />} />
+              <Route path="*" element={<Navigate to="/governor" replace />} />
+            </Route>
           </Route>
         </Route>
       </Route>

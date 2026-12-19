@@ -7,14 +7,17 @@ Credit follows the unit's *current* owner (D163): every per-SME figure groups th
 state to the new owner and leaves the old one nothing."""
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Self
 
 from tarn_core.domain.audit import AuditAction
 from tarn_core.domain.booklet import BookletStatus
+from tarn_core.domain.reports import TurnaroundCounts, on_time_percent
 from tarn_core.domain.unit import UnitState
+from tarn_core.errors import InvariantError
 from tarn_core.ids import BlueprintId, SubjectId, UnitId, UserId
 
 HEAVY_LOAD_PENDING = 100
@@ -22,6 +25,10 @@ HEAVY_LOAD_PENDING = 100
 
 ACTIVITY_LIMIT = 10
 """How many recent events the dashboard lists."""
+
+ATTENTION_LIMIT = 25
+"""How many units of each kind the Governor's "Needs your attention" list shows (the figures
+above it give the full counts)."""
 
 
 class SmeStatus(StrEnum):
@@ -208,3 +215,85 @@ class QueueDepth:
 
     queued: int = 0
     running: int = 0
+
+
+class AttentionKind(StrEnum):
+    SUBMITTED = "submitted"
+    """Handed in by its SME, waiting for the Governor's sign-off."""
+    OVERDUE = "overdue"
+    """Open and past its due date (D209)."""
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AttentionUnit:
+    """One unit on the Governor's "Needs your attention" list (P39, D261): ids, code and dates,
+    never a mark or a student."""
+
+    kind: AttentionKind
+    unit_id: UnitId
+    code: str
+    year: str
+    paper_id: BlueprintId
+    subject_id: SubjectId
+    owner_id: UserId
+    due_date: date
+    submitted_at: datetime | None
+    """The latest submission of a submitted unit; None for an overdue one."""
+
+
+# --- the Governor's SME workload (P41, D258, D268) --------------------------------------------
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class HandedIn:
+    """One SME's units handed in, as units stand now (credit follows the current owner, D163):
+    submitted and frozen units, those with a submission (``handed_in``), on time by D240's rule
+    (the latest submission's UTC date on or before the due date) and their turnarounds (from
+    the last transfer to the owner, else creation, to the latest submission)."""
+
+    submitted: int = 0
+    frozen: int = 0
+    handed_in: int = 0
+    on_time: int = 0
+    turnaround: TurnaroundCounts = field(default_factory=TurnaroundCounts)
+
+    def __post_init__(self) -> None:
+        if min(self.submitted, self.frozen, self.handed_in, self.on_time) < 0:
+            raise InvariantError("counts cannot be negative")
+        if self.on_time > self.handed_in or self.turnaround.units > self.handed_in:
+            raise InvariantError("on-time and timed units are some of the units handed in")
+        if self.handed_in > self.submitted + self.frozen:
+            raise InvariantError("only submitted and frozen units are handed in")
+
+    @property
+    def on_time_rate(self) -> Decimal | None:
+        return on_time_percent(self.on_time, self.handed_in)
+
+    @property
+    def average_turnaround_days(self) -> Decimal | None:
+        return self.turnaround.average_days
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SmeWorkload:
+    """One row of the Governor's SME Workload: the admin's progress figures (status, open and
+    overdue units, pending booklets, D207, D209) and the units handed in. No marks."""
+
+    progress: SmeProgress
+    handed: HandedIn
+
+
+def pooled(rows: Iterable[HandedIn]) -> HandedIn:
+    """The totals row: counts added, so the on-time rate and turnaround are pooled over every
+    unit handed in, not averages of averages."""
+    found = list(rows)
+    return HandedIn(
+        submitted=sum(r.submitted for r in found),
+        frozen=sum(r.frozen for r in found),
+        handed_in=sum(r.handed_in for r in found),
+        on_time=sum(r.on_time for r in found),
+        turnaround=TurnaroundCounts(
+            units=sum(r.turnaround.units for r in found),
+            seconds=sum((r.turnaround.seconds for r in found), Decimal(0)),
+        ),
+    )

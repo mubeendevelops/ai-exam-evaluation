@@ -4,18 +4,22 @@ from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 from typing import Any
 
-from tarn_adapters.sheets import PyMuPdfSheetRenderer
+from tarn_adapters.sheets import PyMuPdfPaperRenderer, PyMuPdfSheetRenderer
 from tarn_api.backends import CollegeScope
 from tarn_core.ids import CollegeId
 from tarn_core.ports.identity import IdentityStore
 from tarn_core.ports.jobs import JobQueue
-from tarn_core.ports.rendering import SheetRenderer
+from tarn_core.ports.rendering import PaperRenderer, SheetRenderer
 from tarn_core.ports.repositories import (
+    AnalyticsRepository,
+    AuditLog,
     BookletRepository,
     CollegeRepository,
     ContentRepository,
     EntitlementRepository,
+    NotificationRepository,
     OverviewRepository,
+    ReportRequestRepository,
     ResultSheetRepository,
     ScoreRepository,
     StudentRepository,
@@ -68,6 +72,14 @@ class MemoryScope:
         return self.mem.overview
 
     @property
+    def analytics(self) -> AnalyticsRepository:
+        return self.mem.analytics
+
+    @property
+    def audit_log(self) -> AuditLog:
+        return self.mem.audit_log
+
+    @property
     def booklets(self) -> BookletRepository:
         return self.mem.booklets
 
@@ -82,6 +94,14 @@ class MemoryScope:
     @property
     def jobs(self) -> JobQueue:
         return self.mem.jobs
+
+    @property
+    def notifications(self) -> NotificationRepository:
+        return self.mem.notifications
+
+    @property
+    def report_requests(self) -> ReportRequestRepository:
+        return self.mem.report_requests
 
     @property
     def blobs(self) -> BlobStore:
@@ -102,6 +122,7 @@ class MemoryBackends:
     lock_minutes: float = 15.0
     sheet_renderer: SheetRenderer = field(default_factory=PyMuPdfSheetRenderer)
     """The real PDF renderer: API tests read the sheets they download."""
+    paper_renderer: PaperRenderer = field(default_factory=PyMuPdfPaperRenderer)
 
     def __post_init__(self) -> None:
         self.kit: AuthKit = self.mem.auth_kit

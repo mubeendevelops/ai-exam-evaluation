@@ -17,6 +17,8 @@ from tarn_core.testing.fake_engines import (
     SetWordList,
 )
 from tarn_core.testing.fake_pages import FakePageCleaner, FakePageSplitter, fake_image, fake_pdf
+from tarn_core.testing.memory_analytics import MemoryAnalyticsRepository
+from tarn_core.testing.memory_audit_log import MemoryAuditLog
 from tarn_core.testing.memory_identity import (
     CountingRandom,
     FakeCipher,
@@ -26,7 +28,9 @@ from tarn_core.testing.memory_identity import (
     MemoryMailer,
     SetPasswords,
 )
+from tarn_core.testing.memory_notifications import MemoryNotificationRepository
 from tarn_core.testing.memory_overview import MemoryOverviewRepository
+from tarn_core.testing.memory_report_requests import MemoryReportRequestRepository
 from tarn_core.testing.memory_repositories import (
     MemoryBookletRepository,
     MemoryCollegeRepository,
@@ -87,12 +91,23 @@ class InMemory:
         self.booklets = MemoryBookletRepository(self.log, students=self.students)
         self.scores = MemoryScoreRepository(self.log)
         self.sheets = MemoryResultSheetRepository(self.log)
+        self.notifications = MemoryNotificationRepository(self.log)
+        self.report_requests = MemoryReportRequestRepository(self.log)
         self.overview = MemoryOverviewRepository(
             users=self.users,
             units=self.units,
             booklets=self.booklets,
+            sheets=self.sheets,
             audit=self.audit,
             jobs=self.jobs,
+        )
+        self.analytics = MemoryAnalyticsRepository(units=self.units)
+        self.audit_log = MemoryAuditLog(
+            audit=self.audit,
+            users=self.users,
+            units=self.units,
+            booklets=self.booklets,
+            content=self.content,
         )
 
     @property
@@ -124,6 +139,8 @@ __all__ = [
     "FixedCreditScorer",
     "HashEmbedder",
     "InMemory",
+    "MemoryAnalyticsRepository",
+    "MemoryAuditLog",
     "MemoryAuditSink",
     "MemoryBlobStore",
     "MemoryBookletRepository",
@@ -134,9 +151,11 @@ __all__ = [
     "MemoryIdentityStore",
     "MemoryJobQueue",
     "MemoryMailer",
+    "MemoryNotificationRepository",
     "MemoryOverviewRepository",
     "MemoryPageSource",
     "MemoryQueueHarness",
+    "MemoryReportRequestRepository",
     "MemoryResultSheetRepository",
     "MemoryScoreRepository",
     "MemoryStudentRepository",

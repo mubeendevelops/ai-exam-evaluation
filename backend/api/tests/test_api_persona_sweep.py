@@ -15,7 +15,13 @@ from tarn_api import persona_sweep
 from tarn_api.app import create_app
 from tarn_api.persona_sweep import ACCESS, MARKS_AND_TEXT, PERSONAS, checked, unclassified
 from tarn_api.security import ROLE_REFUSED
-from tarn_api.tenancy_sweep import A_INSTITUTION, World, build_world, login
+from tarn_api.tenancy_sweep import (
+    A_INSTITUTION,
+    World,
+    add_report_request,
+    build_world,
+    login,
+)
 from tarn_api.testing import MemoryBackends
 from tarn_core.domain.personas import CAPABILITIES, Capability
 from tarn_core.domain.tenancy import Role
@@ -54,6 +60,7 @@ def sweep() -> Iterator[tuple[World, dict[str, dict[str, str]]]]:
             "sme": w.a,
             "governor": login(client, A_INSTITUTION, GOVERNOR),
         }
+        add_report_request(w, personas["governor"])
         yield w, personas
 
 
@@ -70,7 +77,32 @@ def test_the_sweep_table_is_the_core_capability_table() -> None:
     used = {c for access in ACCESS.values() if isinstance(access, frozenset) for c in access}
     assert used == set(Capability)
     assert set(CAPABILITIES) == set(Role)
-    assert CAPABILITIES[Role.GOVERNOR] == frozenset({Capability.FREEZE_UNITS})  # P28
+    assert CAPABILITIES[Role.GOVERNOR] == frozenset(  # P28, P39 (D248)
+        {
+            Capability.FREEZE_UNITS,
+            Capability.RETURN_UNITS,
+            Capability.VIEW_MARKS,
+            Capability.RECEIVE_NOTICES,
+            Capability.VIEW_WORKLOAD,  # P41 (D258)
+            Capability.SET_PASS_PERCENT,  # P41 (D250, D267)
+            Capability.VIEW_AUDIT,  # P42 (D254)
+            Capability.REQUEST_REPORTS,  # P43 (D255)
+        }
+    )
+
+
+def test_only_the_governor_opens_a_marks_route() -> None:
+    """D167, D248: every route guarded by ``view_marks`` is the Governor's alone (the admin and
+    the SME are refused). Mutation-checked in P39: giving the admin ``view_marks`` fails this
+    test and ``test_the_admin_never_sees_marks``."""
+    marks = [
+        op for op, a in ACCESS.items() if isinstance(a, frozenset) and Capability.VIEW_MARKS in a
+    ]
+    assert ("GET", "/api/v1/governor/summary") in marks
+    for op in marks:
+        access = ACCESS[op]
+        assert isinstance(access, frozenset)
+        assert {r for r in Role if access & CAPABILITIES[r]} == {Role.GOVERNOR}, op
 
 
 def test_the_admin_is_refused_every_marks_text_review_and_sheet_route() -> None:
@@ -110,3 +142,127 @@ def test_each_persona_is_allowed_or_refused_as_the_table_says(
         else:
             assert response.status_code == 403, (persona, method, path, response.text)
             assert response.json() == {"detail": ROLE_REFUSED}
+
+
+STAGE_G = (
+    # P31, P36: the SME's figures and reports
+    ("GET", "/api/v1/me/assignments/summary"),
+    ("GET", "/api/v1/me/reports"),
+    # P32: delegation suggestion
+    ("GET", "/api/v1/units/{unit_id}/delegates"),
+    # P33: schemas, clone, generate
+    ("GET", "/api/v1/schemas"),
+    ("POST", "/api/v1/blueprints/{blueprint_id}/clone"),
+    ("POST", "/api/v1/blueprints/{blueprint_id}/paper"),
+    # P34: papers and the paper PDF
+    ("GET", "/api/v1/papers"),
+    ("POST", "/api/v1/papers"),
+    ("GET", "/api/v1/blueprints/{blueprint_id}/versions/{version}/paper.pdf"),
+    # P35: the used-in warning
+    ("GET", "/api/v1/questions/{question_id}/usage"),
+    # P36: profile fields
+    ("PUT", "/api/v1/accounts/{user_id}"),
+    # P37: notifications and search
+    ("GET", "/api/v1/notifications"),
+    ("GET", "/api/v1/notifications/unread-count"),
+    ("POST", "/api/v1/notifications/read-all"),
+    ("POST", "/api/v1/notifications/{notification_id}/read"),
+    ("GET", "/api/v1/search"),
+)
+"""Every operation Stage G (P31-P37) published, by name (P38 item 1)."""
+
+
+def test_the_stage_g_operations_are_swept(
+    sweep: tuple[World, dict[str, dict[str, str]]],
+) -> None:
+    """Each is published, needs a capability (none is public or merely signed-in), is called
+    by every persona in ``checked()`` and is classified by the cross-college sweep too. The
+    SME's own views (``view_own_work``) are refused to the admin and the Governor; the
+    content routes to the admin; the profile edit to the SME and the Governor. Since P39 the
+    bell is every persona's (``receive_notices``, D248)."""
+    from tarn_api.tenancy_sweep import CASES
+
+    world, _ = sweep
+    published = set(persona_sweep.operations(world.client.get("/openapi.json").json()))
+    swept = set(checked())
+    for op in STAGE_G:
+        assert op in published and op in swept and op in CASES, op
+        access = ACCESS[op]
+        assert isinstance(access, frozenset), op
+        allowed = {r for r in Role if access & CAPABILITIES[r]}
+        if op[0] == "PUT":
+            expected = {Role.ADMIN}
+        elif "/notifications" in op[1]:
+            expected = set(Role)
+        else:
+            expected = {Role.SME}
+        assert allowed == expected, (op, allowed)
+
+
+_G, _A = Role.GOVERNOR, Role.ADMIN
+STAGE_H: dict[tuple[str, str], set[Role]] = {
+    # P39: the dashboard
+    ("GET", "/api/v1/governor/summary"): {_G},
+    # P40: the review, the sheet PDFs, the send-back (the admin's return, now the Governor's too)
+    ("GET", "/api/v1/units/{unit_id}/marks"): {_G},
+    ("GET", "/api/v1/units/{unit_id}/booklets/{booklet_id}/sheets/{version}/pdf"): {_G},
+    ("POST", "/api/v1/units/{unit_id}/return"): {_A, _G},
+    # P41: analytics, pass percentage, SME workload
+    ("GET", "/api/v1/analytics/options"): {_G},
+    ("GET", "/api/v1/analytics/groups"): {_G},
+    ("GET", "/api/v1/analytics/trend"): {_G},
+    ("GET", "/api/v1/analytics/papers/{blueprint_id}/questions"): {_G},
+    ("GET", "/api/v1/analytics/agreement"): {_G},
+    ("GET", "/api/v1/college/pass-percent"): {_G},
+    ("PUT", "/api/v1/college/pass-percent"): {_G},
+    ("GET", "/api/v1/governor/workload"): {_G},
+    # P42: the audit log browser
+    ("GET", "/api/v1/audit-events"): {_G},
+    ("GET", "/api/v1/audit-events/options"): {_G},
+    # P43: report requests (both read; the Governor asks and withdraws, the admin answers)
+    ("GET", "/api/v1/report-requests"): {_A, _G},
+    ("GET", "/api/v1/report-requests/{report_request_id}"): {_A, _G},
+    ("POST", "/api/v1/report-requests"): {_G},
+    ("POST", "/api/v1/report-requests/{report_request_id}/withdraw"): {_G},
+    ("POST", "/api/v1/report-requests/{report_request_id}/initiate"): {_A},
+    ("POST", "/api/v1/report-requests/{report_request_id}/decline"): {_A},
+}
+"""Every operation Stage H (P39-P43) published or opened to a new persona, with exactly the
+personas allowed (P44 item 1)."""
+
+
+def test_the_stage_h_operations_are_swept(
+    sweep: tuple[World, dict[str, dict[str, str]]],
+) -> None:
+    """Each is published, needs a capability, is called by every persona in ``checked()`` and
+    is classified by the cross-college sweep; the personas allowed are exactly those named.
+    No marks route is ever the admin's or an SME's (D167, D248)."""
+    from tarn_api.tenancy_sweep import CASES
+
+    world, _ = sweep
+    published = set(persona_sweep.operations(world.client.get("/openapi.json").json()))
+    swept = set(checked())
+    for op, expected in STAGE_H.items():
+        assert op in published and op in swept and op in CASES, op
+        access = ACCESS[op]
+        assert isinstance(access, frozenset), op
+        allowed = {r for r in Role if access & CAPABILITIES[r]}
+        assert allowed == expected, (op, allowed)
+        if Capability.VIEW_MARKS in access:
+            assert allowed == {Role.GOVERNOR}, op
+    # Nothing published since P39 escaped this list: every operation that needs a Stage H
+    # capability is named here.
+    stage_h_capabilities = {
+        Capability.VIEW_MARKS,
+        Capability.VIEW_WORKLOAD,
+        Capability.VIEW_AUDIT,
+        Capability.SET_PASS_PERCENT,
+        Capability.REQUEST_REPORTS,
+        Capability.HANDLE_REPORT_REQUESTS,
+    }
+    needing = {
+        op
+        for op, access in ACCESS.items()
+        if isinstance(access, frozenset) and access & stage_h_capabilities
+    }
+    assert needing <= set(STAGE_H), needing - set(STAGE_H)

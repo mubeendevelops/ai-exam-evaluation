@@ -22,18 +22,22 @@ from tarn_adapters.identity.database import IdentityDatabase
 from tarn_adapters.postgres.database import PostgresDatabase
 from tarn_adapters.postgres.jobs import JobSettings
 from tarn_adapters.runtime import SystemClock, UuidGenerator
-from tarn_adapters.sheets import PyMuPdfSheetRenderer
+from tarn_adapters.sheets import PyMuPdfPaperRenderer, PyMuPdfSheetRenderer
 from tarn_core.domain.tenancy import User
 from tarn_core.ids import BookletId, CollegeId
 from tarn_core.ports.identity import IdentityStore
 from tarn_core.ports.jobs import JobQueue
-from tarn_core.ports.rendering import SheetRenderer
+from tarn_core.ports.rendering import PaperRenderer, SheetRenderer
 from tarn_core.ports.repositories import (
+    AnalyticsRepository,
+    AuditLog,
     BookletRepository,
     CollegeRepository,
     ContentRepository,
     EntitlementRepository,
+    NotificationRepository,
     OverviewRepository,
+    ReportRequestRepository,
     ResultSheetRepository,
     ScoreRepository,
     StudentRepository,
@@ -44,6 +48,8 @@ from tarn_core.ports.runtime import Clock, IdGenerator
 from tarn_core.ports.storage import BlobStore
 from tarn_core.services._support import Runtime
 from tarn_core.services.access import AccessService, Reach, reach_of
+from tarn_core.services.analytics import AnalyticsService
+from tarn_core.services.audit_log import AuditLogService
 from tarn_core.services.auth import AccountService, AuthKit, AuthService
 from tarn_core.services.blueprints import BlueprintService
 from tarn_core.services.booklets import BookletService
@@ -53,14 +59,21 @@ from tarn_core.services.diagrams.jobs import QueuedRescore
 from tarn_core.services.diagrams.service import ReferenceDiagrams
 from tarn_core.services.entitlements import EntitlementService
 from tarn_core.services.evaluated import EvaluatedBooklets
+from tarn_core.services.governor import GovernorService
+from tarn_core.services.notifications import NotificationService
 from tarn_core.services.overview import OverviewService
+from tarn_core.services.paper_sheet import PaperSheets
 from tarn_core.services.pipeline import PageDecisions
 from tarn_core.services.question_bank import QuestionBankService
+from tarn_core.services.question_usage import QuestionUsageService
 from tarn_core.services.registration import RegistrationService
+from tarn_core.services.report_requests import ReportRequestService
 from tarn_core.services.roster import RosterService
+from tarn_core.services.search import SearchService
 from tarn_core.services.subjects import SubjectService
 from tarn_core.services.transfers import TransferService
 from tarn_core.services.unit_flow import UnitFlowService
+from tarn_core.services.unit_marks import UnitMarksService
 from tarn_core.services.unit_upload import UnitUploadService
 from tarn_core.services.units import UnitService
 from tarn_core.services.uploads import UploadLimits, UploadService
@@ -104,6 +117,12 @@ class CollegeScope(Protocol):
     def overview(self) -> OverviewRepository: ...
 
     @property
+    def analytics(self) -> AnalyticsRepository: ...
+
+    @property
+    def audit_log(self) -> AuditLog: ...
+
+    @property
     def booklets(self) -> BookletRepository: ...
 
     @property
@@ -114,6 +133,12 @@ class CollegeScope(Protocol):
 
     @property
     def jobs(self) -> JobQueue: ...
+
+    @property
+    def notifications(self) -> NotificationRepository: ...
+
+    @property
+    def report_requests(self) -> ReportRequestRepository: ...
 
     @property
     def blobs(self) -> BlobStore: ...
@@ -132,6 +157,7 @@ class Backends(Protocol):
     upload_limits: UploadLimits
     lock_minutes: float
     sheet_renderer: SheetRenderer
+    paper_renderer: PaperRenderer
 
     def identity(self) -> AbstractContextManager[IdentityStore]: ...
 
@@ -145,6 +171,7 @@ class Unit:
     kit: AuthKit
     limits: UploadLimits
     renderer: SheetRenderer
+    paper_renderer: PaperRenderer
     lock_minutes: float = 15.0
 
     @property
@@ -185,6 +212,7 @@ class Unit:
             booklets=self.scope.booklets,
             mailer=self.kit.mailer,
             runtime=self.scope.runtime,
+            notifications=self.scope.notifications,
         )
 
     @property
@@ -194,6 +222,41 @@ class Unit:
             users=self.scope.users,
             content=self.scope.content,
             blobs=self.scope.blobs,
+            runtime=self.scope.runtime,
+        )
+
+    @property
+    def analytics(self) -> AnalyticsService:
+        return AnalyticsService(
+            analytics=self.scope.analytics,
+            colleges=self.scope.colleges,
+            users=self.scope.users,
+            runtime=self.scope.runtime,
+        )
+
+    @property
+    def audit_log(self) -> AuditLogService:
+        return AuditLogService(audit_log=self.scope.audit_log, users=self.scope.users)
+
+    @property
+    def governor(self) -> GovernorService:
+        return GovernorService(
+            overview=self.scope.overview,
+            analytics=self.scope.analytics,
+            colleges=self.scope.colleges,
+            users=self.scope.users,
+            content=self.scope.content,
+            runtime=self.scope.runtime,
+            report_requests=self.scope.report_requests,
+        )
+
+    @property
+    def report_requests(self) -> ReportRequestService:
+        return ReportRequestService(
+            requests=self.scope.report_requests,
+            users=self.scope.users,
+            notifications=self.scope.notifications,
+            mailer=self.kit.mailer,
             runtime=self.scope.runtime,
         )
 
@@ -208,6 +271,20 @@ class Unit:
             content=self.scope.content,
             mailer=self.kit.mailer,
             runtime=self.scope.runtime,
+            notifications=self.scope.notifications,
+        )
+
+    @property
+    def unit_marks(self) -> UnitMarksService:
+        return UnitMarksService(
+            units=self.scope.units,
+            users=self.scope.users,
+            students=self.scope.students,
+            colleges=self.scope.colleges,
+            booklets=self.scope.booklets,
+            sheets=self.scope.sheets,
+            blobs=self.scope.blobs,
+            flow=self.unit_flow,
         )
 
     @property
@@ -224,12 +301,40 @@ class Unit:
         )
 
     @property
+    def question_usage(self) -> QuestionUsageService:
+        return QuestionUsageService(
+            content=self.scope.content,
+            units=self.scope.units,
+            users=self.scope.users,
+            entitlements=self.scope.entitlements,
+        )
+
+    @property
     def delegation(self) -> DelegationService:
         return DelegationService(
             units=self.scope.units,
             users=self.scope.users,
             entitlements=self.scope.entitlements,
             runtime=self.scope.runtime,
+            notifications=self.scope.notifications,
+        )
+
+    @property
+    def notifications(self) -> NotificationService:
+        return NotificationService(
+            notifications=self.scope.notifications,
+            users=self.scope.users,
+            runtime=self.scope.runtime,
+        )
+
+    @property
+    def search(self) -> SearchService:
+        return SearchService(
+            users=self.scope.users,
+            entitlements=self.scope.entitlements,
+            units=self.scope.units,
+            content=self.scope.content,
+            booklets=self.scope.booklets,
         )
 
     @property
@@ -283,6 +388,12 @@ class Unit:
         )
 
     @property
+    def paper_sheets(self) -> PaperSheets:
+        return PaperSheets(
+            content=self.scope.content, colleges=self.scope.colleges, renderer=self.paper_renderer
+        )
+
+    @property
     def blueprints(self) -> BlueprintService:
         return BlueprintService(
             content=self.scope.content,
@@ -290,6 +401,7 @@ class Unit:
             entitlements=self.scope.entitlements,
             runtime=self.scope.runtime,
             units=self.scope.units,
+            booklets=self.scope.booklets,
         )
 
     @property
@@ -316,6 +428,7 @@ class Unit:
             booklets=self.scope.booklets,
             mailer=self.kit.mailer,
             runtime=self.scope.runtime,
+            notifications=self.scope.notifications,
         )
 
     @property
@@ -475,6 +588,7 @@ def unit_of_work(backends: Backends, college_id: CollegeId) -> Iterator[Unit]:
             kit=replace(backends.kit, mailer=mailer),
             limits=backends.upload_limits,
             renderer=backends.sheet_renderer,
+            paper_renderer=backends.paper_renderer,
             lock_minutes=backends.lock_minutes,
         )
     mailer.flush()
@@ -501,6 +615,7 @@ class PostgresBackends:
         )
         self.lock_minutes = settings.booklet_lock_minutes
         self.sheet_renderer: SheetRenderer = PyMuPdfSheetRenderer()
+        self.paper_renderer: PaperRenderer = PyMuPdfPaperRenderer()
         self._app = PostgresDatabase(
             settings.app_database_url,
             job_settings=JobSettings(

@@ -13,7 +13,7 @@ valid, so a 403 means the capability check. Calls that remove things run last.""
 from collections.abc import Callable, Mapping
 from typing import Any, Literal
 
-from tarn_api.tenancy_sweep import BASE, CASES, World, url
+from tarn_api.tenancy_sweep import BASE, CASES, REPORT_REQUEST, World, url
 from tarn_core.domain.personas import Capability
 from tarn_core.testing import fake_pdf
 
@@ -83,6 +83,7 @@ ACCESS: Mapping[tuple[str, str], Access] = {
     ("POST", "/api/v1/booklets/{booklet_id}/replace"): _UPLOAD,
     ("POST", "/api/v1/booklets/{booklet_id}/pages/{number}/use-anyway"): _UPLOAD,
     ("DELETE", "/api/v1/accounts/{user_id}"): _SMES,
+    ("PUT", "/api/v1/accounts/{user_id}"): _SMES,
     ("POST", "/api/v1/accounts/{user_id}/subjects/{subject_id}/revoke"): _SMES,
     # --- moving work between SMEs (P27, D163) -------------------------------------------------
     ("POST", "/api/v1/units/{unit_id}/transfer"): _REDISTRIBUTE,
@@ -97,12 +98,51 @@ ACCESS: Mapping[tuple[str, str], Access] = {
     ("POST", "/api/v1/units/{unit_id}/return"): _needs(C.RETURN_UNITS),
     ("POST", "/api/v1/units/{unit_id}/freeze"): _FREEZE,
     ("GET", "/api/v1/units/{unit_id}/frozen-record"): _FREEZE,
+    # --- the Governor's review: marks and sheet PDFs of submitted and frozen units (P40) -----
+    ("GET", "/api/v1/units/{unit_id}/marks"): _needs(C.VIEW_MARKS),
+    ("GET", "/api/v1/units/{unit_id}/booklets/{booklet_id}/sheets/{version}/pdf"): _needs(
+        C.VIEW_MARKS
+    ),
     # --- the admin's dashboard, progress report and health box: counts, never marks (P29) ----
     ("GET", "/api/v1/overview"): _OVERVIEW,
     ("GET", "/api/v1/overview/progress"): _OVERVIEW,
     ("GET", "/api/v1/overview/system"): _OVERVIEW,
     # --- the SME's own figures (P31, D216) ------------------------------------------------------
     ("GET", "/api/v1/me/assignments/summary"): _needs(C.VIEW_OWN_WORK),
+    ("GET", "/api/v1/me/reports"): _needs(C.VIEW_OWN_WORK),
+    # --- the Governor's dashboard: figures from frozen records (P39, D248-D250) ----------------
+    ("GET", "/api/v1/governor/summary"): _needs(C.VIEW_MARKS),
+    # --- the Governor's analytics, pass percentage and SME workload (P41, D265-D268) ----------
+    ("GET", "/api/v1/analytics/options"): _needs(C.VIEW_MARKS),
+    ("GET", "/api/v1/analytics/groups"): _needs(C.VIEW_MARKS),
+    ("GET", "/api/v1/analytics/trend"): _needs(C.VIEW_MARKS),
+    ("GET", "/api/v1/analytics/papers/{blueprint_id}/questions"): _needs(C.VIEW_MARKS),
+    ("GET", "/api/v1/analytics/agreement"): _needs(C.VIEW_MARKS),
+    ("GET", "/api/v1/college/pass-percent"): _needs(C.VIEW_MARKS),
+    ("PUT", "/api/v1/college/pass-percent"): _needs(C.SET_PASS_PERCENT),
+    ("GET", "/api/v1/governor/workload"): _needs(C.VIEW_WORKLOAD),
+    # --- the Governor's audit log browser (P42, D254) -----------------------------------------
+    ("GET", "/api/v1/audit-events"): _needs(C.VIEW_AUDIT),
+    ("GET", "/api/v1/audit-events/options"): _needs(C.VIEW_AUDIT),
+    # --- report requests: the Governor asks, the admin answers, both read (P43, D255) ------
+    ("GET", "/api/v1/report-requests"): _needs(C.REQUEST_REPORTS, C.HANDLE_REPORT_REQUESTS),
+    ("GET", "/api/v1/report-requests/{report_request_id}"): _needs(
+        C.REQUEST_REPORTS, C.HANDLE_REPORT_REQUESTS
+    ),
+    ("POST", "/api/v1/report-requests"): _needs(C.REQUEST_REPORTS),
+    ("POST", "/api/v1/report-requests/{report_request_id}/withdraw"): _needs(C.REQUEST_REPORTS),
+    ("POST", "/api/v1/report-requests/{report_request_id}/initiate"): _needs(
+        C.HANDLE_REPORT_REQUESTS
+    ),
+    ("POST", "/api/v1/report-requests/{report_request_id}/decline"): _needs(
+        C.HANDLE_REPORT_REQUESTS
+    ),
+    # --- notifications: every persona's bell (P37, P39, D248); the SME's search (D228) ---------
+    ("GET", "/api/v1/notifications"): _needs(C.RECEIVE_NOTICES),
+    ("GET", "/api/v1/notifications/unread-count"): _needs(C.RECEIVE_NOTICES),
+    ("POST", "/api/v1/notifications/read-all"): _needs(C.RECEIVE_NOTICES),
+    ("POST", "/api/v1/notifications/{notification_id}/read"): _needs(C.RECEIVE_NOTICES),
+    ("GET", "/api/v1/search"): _needs(C.VIEW_OWN_WORK),
     # --- progress: admin and SME, no marks for the admin (D167) -------------------------------
     ("GET", "/api/v1/booklets"): _PROGRESS,
     ("GET", "/api/v1/booklets/{booklet_id}"): _PROGRESS,
@@ -124,7 +164,11 @@ ACCESS: Mapping[tuple[str, str], Access] = {
     ("GET", "/api/v1/schemas"): _AUTHOR,
     ("POST", "/api/v1/blueprints/{blueprint_id}/clone"): _AUTHOR,
     ("POST", "/api/v1/blueprints/{blueprint_id}/paper"): _AUTHOR,
+    ("GET", "/api/v1/blueprints/{blueprint_id}/versions/{version}/paper.pdf"): _AUTHOR,
+    ("GET", "/api/v1/papers"): _AUTHOR,
+    ("POST", "/api/v1/papers"): _AUTHOR,
     ("GET", "/api/v1/questions/{question_id}/deletion"): _AUTHOR,
+    ("GET", "/api/v1/questions/{question_id}/usage"): _AUTHOR,
     ("DELETE", "/api/v1/questions/{question_id}"): _AUTHOR,
     ("GET", "/api/v1/questions"): _AUTHOR,
     ("POST", "/api/v1/questions"): _AUTHOR,
@@ -181,6 +225,9 @@ _OWN_BODIES: Mapping[tuple[str, str], Callable[[World], dict[str, Any]]] = {
     ("POST", "/api/v1/accounts"): lambda w: {
         "json": {"display_name": "Persona SME", "email": "persona.sme@demo-com.example.test"}
     },
+    ("PUT", "/api/v1/accounts/{user_id}"): lambda w: {
+        "json": {"display_name": "Persona SME", "employee_id": "P-1", "department": "Persona"}
+    },
     ("POST", "/api/v1/subjects"): lambda w: {"json": {"code": "PERSONA", "name": "Persona"}},
     ("POST", "/api/v1/roster/import"): lambda w: {
         "content": _ROSTER,
@@ -194,6 +241,9 @@ _OWN_BODIES: Mapping[tuple[str, str], Callable[[World], dict[str, Any]]] = {
     },
     ("POST", "/api/v1/blueprints/validate"): lambda w: {"json": w.blueprint_document},
     ("POST", "/api/v1/blueprints"): lambda w: {"json": w.blueprint_document},
+    ("POST", "/api/v1/papers"): lambda w: {
+        "json": {"title": "Persona paper", "subject_id": w.ids["subject_id"]}
+    },
     ("POST", "/api/v1/questions"): lambda w: {
         "json": {
             "subject_id": w.ids["subject_id"],
@@ -214,6 +264,10 @@ _OWN_BODIES: Mapping[tuple[str, str], Callable[[World], dict[str, Any]]] = {
     ("POST", "/api/v1/units/{unit_id}/submit"): lambda w: {"json": {"unmarked": []}},
     ("POST", "/api/v1/units/{unit_id}/return"): lambda w: {"json": {"note": "Persona"}},
     ("POST", "/api/v1/units/{unit_id}/freeze"): lambda w: {"json": {}},
+    ("GET", "/api/v1/analytics/groups"): lambda w: {"params": {"by": "subject"}},
+    ("GET", "/api/v1/analytics/trend"): lambda w: {"params": {"subject_id": w.ids["subject_id"]}},
+    ("PUT", "/api/v1/college/pass-percent"): lambda w: {"json": {"pass_percent": 40}},
+    ("POST", "/api/v1/report-requests"): lambda w: {"json": dict(REPORT_REQUEST)},
     ("POST", "/api/v1/units/{unit_id}/booklets"): lambda w: {
         # Named by no roll number: the file is refused, the request is allowed (200).
         "files": [("files", ("persona.pdf", fake_pdf(1, "persona"), "application/pdf"))],

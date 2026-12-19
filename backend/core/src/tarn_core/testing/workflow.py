@@ -138,14 +138,17 @@ def scored_booklet(
     college: CollegeFixture,
     blueprint: ExamBlueprint,
     answers: Mapping[str, Sequence[str | Line]],
+    *,
+    student: int = 0,
 ) -> Booklet:
-    """A booklet of the college's first student with these answers, scored (``scored``)."""
+    """A booklet of the college's first student (or ``student``) with these answers, scored
+    (``scored``)."""
     booklet = (
         make_services(mem)
         .booklets.register(
             college.id,
             college.teacher.id,
-            student_id=college.students[0].id,
+            student_id=college.students[student].id,
             unit_id=unit_for(mem, college.id, blueprint.id),
             file_sha256=f"{mem.ids.new().int:064x}"[-64:],
         )

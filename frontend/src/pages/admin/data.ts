@@ -61,7 +61,12 @@ export const UNIT_STATE: Record<UnitState, { label: string; tone: Tone }> = {
   frozen: { label: 'Frozen', tone: 'emerald' },
 }
 
-/** Open again after the admin returned it: the admin's note (empty otherwise). */
+/** Who sent an open unit back: "your admin" or "the Governor" (D252). */
+export function returnedBy(unit: WorkUnit): string {
+  return unit.submission?.returned_by_role === 'governor' ? 'the Governor' : 'your admin'
+}
+
+/** Open again after the admin or the Governor returned it: the note (empty otherwise). */
 export function returnNote(unit: WorkUnit): string {
   return unit.state === 'open' && unit.submission?.returned_at ? unit.submission.return_note : ''
 }

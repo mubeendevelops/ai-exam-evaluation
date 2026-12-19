@@ -53,6 +53,8 @@ from tarn_core.ports.repositories import (
     CollegeRepository,
     ContentRepository,
     EntitlementRepository,
+    NotificationRepository,
+    ReportRequestRepository,
     ResultSheetRepository,
     ScoreRepository,
     StudentRepository,
@@ -68,12 +70,18 @@ from tarn_core.services.content import ContentService
 from tarn_core.services.content_deletion import ContentDeletion
 from tarn_core.services.delegation import DelegationService
 from tarn_core.services.entitlements import EntitlementService
+from tarn_core.services.notifications import NotificationService
 from tarn_core.services.question_bank import QuestionBankService
+from tarn_core.services.question_usage import QuestionUsageService
+from tarn_core.services.reminders import ReminderSweep
+from tarn_core.services.report_requests import ReportRequestService
 from tarn_core.services.scoring import ScoringService
+from tarn_core.services.search import SearchService
 from tarn_core.services.subjects import SubjectService
 from tarn_core.services.totals import TotalsService
 from tarn_core.services.transfers import TransferService
 from tarn_core.services.unit_flow import UnitFlowService
+from tarn_core.services.unit_marks import UnitMarksService
 from tarn_core.services.units import UnitService
 from tarn_core.testing import FixedCreditScorer, MemoryMailer
 
@@ -105,6 +113,10 @@ class Backend(Protocol):
     def blobs(self) -> BlobStore: ...
     @property
     def jobs(self) -> JobQueue: ...
+    @property
+    def notifications(self) -> NotificationRepository: ...
+    @property
+    def report_requests(self) -> ReportRequestRepository: ...
     @property
     def runtime(self) -> Runtime: ...
 
@@ -349,7 +361,13 @@ class Services:
     transfers: TransferService
     delegation: DelegationService
     unit_flow: UnitFlowService
+    unit_marks: UnitMarksService
     deletion: ContentDeletion
+    usage: QuestionUsageService
+    notifications: NotificationService
+    search: SearchService
+    reminders: ReminderSweep
+    report_requests: ReportRequestService
 
 
 def make_services(
@@ -366,6 +384,17 @@ def make_services(
         units=mem.units,
         runtime=rt,
     )
+    flow = UnitFlowService(
+        units=mem.units,
+        users=mem.users,
+        booklets=mem.booklets,
+        scores=mem.scores,
+        sheets=mem.sheets,
+        content=mem.content,
+        mailer=mailer,
+        runtime=rt,
+        notifications=mem.notifications,
+    )
     return Services(
         units=UnitService(
             units=mem.units,
@@ -375,6 +404,7 @@ def make_services(
             booklets=mem.booklets,
             mailer=mailer,
             runtime=rt,
+            notifications=mem.notifications,
         ),
         transfers=TransferService(
             units=mem.units,
@@ -385,19 +415,25 @@ def make_services(
             booklets=mem.booklets,
             mailer=mailer,
             runtime=rt,
+            notifications=mem.notifications,
         ),
         delegation=DelegationService(
-            units=mem.units, users=mem.users, entitlements=mem.entitlements, runtime=rt
-        ),
-        unit_flow=UnitFlowService(
             units=mem.units,
             users=mem.users,
-            booklets=mem.booklets,
-            scores=mem.scores,
-            sheets=mem.sheets,
-            content=mem.content,
-            mailer=mailer,
+            entitlements=mem.entitlements,
             runtime=rt,
+            notifications=mem.notifications,
+        ),
+        unit_flow=flow,
+        unit_marks=UnitMarksService(
+            units=mem.units,
+            users=mem.users,
+            students=mem.students,
+            colleges=mem.colleges,
+            booklets=mem.booklets,
+            sheets=mem.sheets,
+            blobs=mem.blobs,
+            flow=flow,
         ),
         deletion=ContentDeletion(
             content=mem.content,
@@ -407,6 +443,37 @@ def make_services(
             users=mem.users,
             entitlements=mem.entitlements,
             blobs=mem.blobs,
+            runtime=rt,
+        ),
+        usage=QuestionUsageService(
+            content=mem.content,
+            units=mem.units,
+            users=mem.users,
+            entitlements=mem.entitlements,
+        ),
+        notifications=NotificationService(
+            notifications=mem.notifications, users=mem.users, runtime=rt
+        ),
+        search=SearchService(
+            users=mem.users,
+            entitlements=mem.entitlements,
+            units=mem.units,
+            content=mem.content,
+            booklets=mem.booklets,
+        ),
+        reminders=ReminderSweep(
+            units=mem.units,
+            users=mem.users,
+            content=mem.content,
+            notifications=mem.notifications,
+            mailer=mailer,
+            runtime=rt,
+        ),
+        report_requests=ReportRequestService(
+            requests=mem.report_requests,
+            users=mem.users,
+            notifications=mem.notifications,
+            mailer=mailer,
             runtime=rt,
         ),
         bank=QuestionBankService(
@@ -422,6 +489,7 @@ def make_services(
             entitlements=mem.entitlements,
             runtime=rt,
             units=mem.units,
+            booklets=mem.booklets,
         ),
         subjects=SubjectService(
             content=mem.content, users=mem.users, entitlements=mem.entitlements, runtime=rt

@@ -3,11 +3,13 @@ SME, a due date; ``assign_units``) and uploads its booklets, one PDF per student
 roll number (``upload_booklets``). The admin sees every unit with each booklet's status and no
 marks (D167); an SME lists and opens the units they own (``view_progress``)."""
 
+import re
 from collections.abc import Sequence
-from typing import Annotated
+from decimal import Decimal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, File, Query, Request, UploadFile, status
+from fastapi import APIRouter, File, Query, Request, Response, UploadFile, status
 
 from tarn_api.backends import Unit, unit_of_work
 from tarn_api.routes.booklets import booklet_out, is_evaluator, read_capped
@@ -23,6 +25,10 @@ from tarn_api.schemas import (
     FrozenPaperOut,
     FrozenRecordOut,
     FrozenSheetOut,
+    MarksAnswerOut,
+    MarksOutcomeName,
+    MarksRowOut,
+    MarksSheetOut,
     ReturnIn,
     RowStatusName,
     SubmitIn,
@@ -34,6 +40,8 @@ from tarn_api.schemas import (
     UnitDetailOut,
     UnitFrozenOut,
     UnitIn,
+    UnitMarksOut,
+    UnitMarksSummaryOut,
     UnitOut,
     UnitOwnerOut,
     UnitPaperOut,
@@ -43,6 +51,7 @@ from tarn_api.schemas import (
     UnitSubjectOut,
     UnitSubmissionOut,
     UnitUploadOut,
+    UnmarkedCountsOut,
     UnmarkedOut,
     UploadFileOut,
 )
@@ -57,11 +66,23 @@ from tarn_core.domain.student_list import (
     RowStatus,
     UnitRowQuery,
 )
-from tarn_core.domain.unit import DelegationRequest, UnitState, UnmarkedBooklet, UnmarkedReason
+from tarn_core.domain.tenancy import Role
+from tarn_core.domain.unit import (
+    DelegationRequest,
+    FrozenOutcome,
+    UnitState,
+    UnmarkedBooklet,
+    UnmarkedReason,
+)
 from tarn_core.domain.unit import Unit as WorkUnit
+from tarn_core.domain.unit_marks import PAGE_MAX as MARKS_PAGE_MAX
+from tarn_core.domain.unit_marks import TEXT_MAX as MARKS_TEXT_MAX
+from tarn_core.domain.unit_marks import MarksQuery, booklet_percent
 from tarn_core.ids import BlueprintId, BookletId, CollegeId, SubjectId, UnitId, UserId
 from tarn_core.services.unit_flow import PaperSummary, paper_summary, summary_of
+from tarn_core.services.unit_marks import MarksRow
 from tarn_core.services.unit_upload import PROBLEM_TEXT, FileOutcome, NamedFile
+from tarn_core.services.workflow.sheets import PDF_MEDIA_TYPE
 
 router = APIRouter(
     prefix="/api/v1",
@@ -127,8 +148,15 @@ def _submission_out(unit: Unit, college_id: CollegeId, work: WorkUnit) -> UnitSu
         returned_by=None
         if last.returned_by is None
         else owner_out(unit, college_id, last.returned_by),
+        returned_by_role=None
+        if last.returned_by is None
+        else _returner(unit.scope.users.get(college_id, last.returned_by).role),
         return_note=last.return_note,
     )
+
+
+def _returner(role: Role) -> Literal["admin", "governor"] | None:
+    return "governor" if role is Role.GOVERNOR else "admin" if role is Role.ADMIN else None
 
 
 def _frozen_out(unit: Unit, college_id: CollegeId, work: WorkUnit) -> UnitFrozenOut | None:
@@ -519,8 +547,10 @@ def submit_unit(unit_id: UUID, body: SubmitIn, who: PrincipalDep, backends: Back
     "/units/{unit_id}/return",
     response_model=UnitOut,
     responses={404: {"model": ErrorOut}, 409: _CLOSED, 422: {"model": ErrorOut}},
-    summary="Return a submitted unit to its SME with a note (admin), until it is frozen",
-    description="The unit is open again; the SME is emailed the note. Audited (without the note).",
+    summary="Return a submitted unit to its SME with a note (the admin, or the Governor's "
+    '"Send back to SME"), until it is frozen',
+    description="The unit is open again; the SME is notified and emailed the note, and the "
+    "submission records who returned it. Audited (without the note).",
 )
 def return_unit(unit_id: UUID, body: ReturnIn, who: PrincipalDep, backends: BackendsDep) -> UnitOut:
     with unit_of_work(backends, who.college_id) as unit:
@@ -618,3 +648,137 @@ def frozen_record(unit_id: UUID, who: PrincipalDep, backends: BackendsDep) -> Fr
                 for b in record.booklets
             ],
         )
+
+
+# --- the Governor's review (P40, D251) ---------------------------------------------------------
+
+
+def _marks_row(unit_id: UnitId, row: MarksRow) -> MarksRowOut:
+    b = row.booklet
+    percent = booklet_percent(b)
+    return MarksRowOut(
+        booklet_id=b.booklet_id,
+        student_id=b.student_id,
+        name=row.name,
+        roll_number=row.usn,
+        outcome=b.outcome.value,
+        reason=None if b.reason is None else b.reason.value,
+        note=b.note,
+        total=None if b.total is None else float(b.total),
+        max_marks=float(b.max_marks),
+        percent=None if percent is None else float(percent),
+        sheets=[
+            MarksSheetOut(
+                version=s.version,
+                total=float(s.total),
+                max_marks=float(s.max_marks),
+                issued_at=s.issued_at,
+                pdf_url=None
+                if s.pdf_key is None
+                else f"/api/v1/units/{unit_id}/booklets/{b.booklet_id}/sheets/{s.version}/pdf",
+            )
+            for s in b.sheets
+        ],
+        answers=[
+            MarksAnswerOut(
+                slot_label=a.slot_label,
+                question_code=a.question_code,
+                max_marks=float(a.max_marks),
+                ai_mark=None if a.ai_mark is None else float(a.ai_mark),
+                sme_mark=None if a.sme_mark is None else float(a.sme_mark),
+                counted=a.counted,
+            )
+            for a in b.answers
+        ],
+    )
+
+
+def _float(value: Decimal | None) -> float | None:
+    return None if value is None else float(value)
+
+
+@router.get(
+    "/units/{unit_id}/marks",
+    response_model=UnitMarksOut,
+    responses={404: {"model": ErrorOut}, 422: {"model": ErrorOut}},
+    summary="A submitted or frozen unit's marks for the Governor's review (view_marks)",
+    description="A submitted unit: the frozen record it would get if frozen now (`preview`, "
+    "built by the freeze's own code, nothing saved). A frozen unit: its frozen record. An open "
+    "unit is not found. The summary covers every booklet; `q` matches a roll number from its "
+    "start or a name anywhere in it; `outcome` keeps approved or unmarked booklets; rows by "
+    "roll number, 25 a page. Never page images, OCR or answer text, remarks or tags.",
+)
+def unit_marks(
+    unit_id: UUID,
+    who: PrincipalDep,
+    backends: BackendsDep,
+    q: Annotated[str, Query(max_length=MARKS_TEXT_MAX)] = "",
+    outcome: Annotated[MarksOutcomeName | None, Query()] = None,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    limit: Annotated[int, Query(ge=1, le=MARKS_PAGE_MAX)] = MARKS_PAGE_MAX,
+) -> UnitMarksOut:
+    with unit_of_work(backends, who.college_id) as unit:
+        current_user(unit, who, Capability.VIEW_MARKS)
+        found = unit.unit_marks.marks(
+            who.college_id,
+            who.user_id,
+            UnitId(unit_id),
+            MarksQuery(
+                text=q,
+                outcome=None if outcome is None else FrozenOutcome(outcome),
+                offset=offset,
+                limit=limit,
+            ),
+        )
+        summary = found.summary
+        return UnitMarksOut(
+            unit=unit_out(unit, who.college_id, found.unit),
+            preview=found.preview,
+            summary=UnitMarksSummaryOut(
+                booklets=summary.booklets,
+                marked=summary.marked,
+                unmarked=UnmarkedCountsOut(**{r.value: n for r, n in summary.unmarked.items()}),
+                mean_percent=_float(summary.mean_percent),
+                pass_rate=_float(summary.pass_rate),
+                pass_percent=summary.pass_percent,
+                distribution=list(summary.distribution),
+                answers_compared=summary.answers_compared,
+                answers_changed=summary.answers_changed,
+                changed_share=_float(summary.changed_share),
+            ),
+            rows=[_marks_row(found.unit.id, r) for r in found.rows],
+            matching=found.matching,
+            offset=offset,
+            limit=limit,
+        )
+
+
+_UNSAFE = re.compile(r"[^A-Za-z0-9_-]")
+
+
+@router.get(
+    "/units/{unit_id}/booklets/{booklet_id}/sheets/{version}/pdf",
+    responses={
+        200: {"content": {PDF_MEDIA_TYPE: {}}},
+        404: {"model": ErrorOut, "description": "Not a submitted or frozen unit's sheet."},
+    },
+    summary="One result sheet PDF of a submitted or frozen unit's booklet (view_marks)",
+)
+def unit_sheet_pdf(
+    unit_id: UUID, booklet_id: UUID, version: int, who: PrincipalDep, backends: BackendsDep
+) -> Response:
+    with unit_of_work(backends, who.college_id) as unit:
+        current_user(unit, who, Capability.VIEW_MARKS)
+        sheet, student, pdf = unit.unit_marks.sheet_pdf(
+            who.college_id, who.user_id, UnitId(unit_id), BookletId(booklet_id), version
+        )
+    name = f"result-sheet-{_UNSAFE.sub('', student.usn) or 'student'}-v{sheet.version}.pdf"
+    return Response(
+        content=pdf,
+        media_type=PDF_MEDIA_TYPE,
+        headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "X-Content-Type-Options": "nosniff",
+            "Cache-Control": "private, no-store",
+        },
+    )

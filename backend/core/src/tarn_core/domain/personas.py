@@ -39,6 +39,28 @@ class Capability(StrEnum):
     VIEW_OWN_WORK = "view_own_work"
     """The SME's own figures: units owned, completed and open, completion rate and turnaround
     (My Assignments, P31; My Reports, P36; D216). Counts of their own units only."""
+    RECEIVE_NOTICES = "receive_notices"
+    """The bell: one's own notices, the unread count, marking them read (P37, D241; every
+    persona since P39, D248); the admin's and the Governor's kinds since P43 (D256)."""
+    VIEW_MARKS = "view_marks"
+    """Marks of submitted and frozen units and the college's figures from frozen records: the
+    Governor's dashboard (P39), review (P40) and analytics (P41; D248, D249). **Never the
+    admin's** (D167)."""
+    VIEW_WORKLOAD = "view_workload"
+    """Every SME's workload, college-wide: status, units by state, overdue, pending, on-time
+    rate and turnaround (the Governor's SME Workload, P41, D258). No marks."""
+    SET_PASS_PERCENT = "set_pass_percent"  # noqa: S105  (a capability name)
+    """The college's pass percentage (the Governor, on Analytics, P41, D250): changes figures
+    read afterwards, never a mark or a frozen record."""
+    VIEW_AUDIT = "view_audit"
+    """The college's audit log: who did what, when and to which unit, never an event's
+    before/after (the Governor's Audit Log, P42, D254)."""
+    REQUEST_REPORTS = "request_reports"
+    """Ask the admin to file a report for an external body, follow it, withdraw it while it
+    waits (the Governor's Report Requests, P43, D255)."""
+    HANDLE_REPORT_REQUESTS = "handle_report_requests"
+    """Answer the Governor's report requests: mark one initiated (passed to whom) or decline
+    it with a note (the admin's Audit & External Reports, P43, D255)."""
     VIEW_PROGRESS = "view_progress"
     """Booklets and their processing status, without marks, page images or text (D167)."""
     AUTHOR_CONTENT = "author_content"
@@ -61,6 +83,8 @@ CAPABILITIES: Mapping[Role, frozenset[Capability]] = MappingProxyType(
                 Capability.RETURN_UNITS,
                 Capability.VIEW_OVERVIEW,
                 Capability.VIEW_PROGRESS,
+                Capability.RECEIVE_NOTICES,
+                Capability.HANDLE_REPORT_REQUESTS,
             }
         ),
         Role.SME: frozenset(
@@ -71,10 +95,23 @@ CAPABILITIES: Mapping[Role, frozenset[Capability]] = MappingProxyType(
                 Capability.REQUEST_REASSIGNMENT,
                 Capability.SUBMIT_UNITS,
                 Capability.VIEW_OWN_WORK,
+                Capability.RECEIVE_NOTICES,
             }
         ),
-        # Until the Governor portal is built (D159): the freeze and sign-off only (P28).
-        Role.GOVERNOR: frozenset({Capability.FREEZE_UNITS}),
+        # The Governor portal (Stage H, D248): P39 adds what its routes check; P41
+        # view_workload and set_pass_percent; P42 view_audit; P43 request_reports.
+        Role.GOVERNOR: frozenset(
+            {
+                Capability.FREEZE_UNITS,
+                Capability.RETURN_UNITS,
+                Capability.VIEW_MARKS,
+                Capability.VIEW_WORKLOAD,
+                Capability.SET_PASS_PERCENT,
+                Capability.VIEW_AUDIT,
+                Capability.RECEIVE_NOTICES,
+                Capability.REQUEST_REPORTS,
+            }
+        ),
     }
 )
 

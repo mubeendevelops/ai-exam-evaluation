@@ -277,4 +277,25 @@ describe('upload & assign papers: a submitted unit (P28)', () => {
       expected_version: 4,
     })
   })
+
+  it('names the Governor when the Governor sent the unit back (P40, D252)', async () => {
+    const back = unitDetailOf([unitBooklet({ id: 'bk-2', status: 'in_review' })], {
+      state: 'open',
+      submission: {
+        id: 's-1',
+        submitted_by: { id: asha.id, name: asha.display_name },
+        submitted_at: '2026-10-28T10:00:00Z',
+        unmarked: [],
+        returned_at: '2026-10-29T10:00:00Z',
+        returned_by: { id: 'g-1', name: 'Dr. Governor' },
+        returned_by_role: 'governor',
+        return_note: 'Recheck Q2',
+      },
+    })
+    adminSession({ 'GET /api/v1/units/unit-1': { json: back } })
+    renderApp('/admin/upload/units/unit-1')
+    const panel = await screen.findByRole('region', { name: /Submission/ })
+    expect(panel).toHaveTextContent('Sent back by the Governor (Dr. Governor) to')
+    expect(panel).toHaveTextContent('Recheck Q2')
+  })
 })

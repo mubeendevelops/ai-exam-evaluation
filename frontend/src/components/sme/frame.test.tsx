@@ -10,7 +10,6 @@ afterEach(() => vi.unstubAllGlobals())
 const GROUPS: [string, string[]][] = [
   ['Workspace', ['My Assignments', 'Manage Question Papers', 'Manage Schema']],
   ['Account & Insights', ['My Profile', 'My Reports']],
-  ['Older screens', ['Q&A DB', 'Schema Designer']],
 ]
 
 function linksOf(group: HTMLElement): string[] {
@@ -48,52 +47,28 @@ describe('SME portal frame (P31, D215)', () => {
     expect(screen.queryByRole('navigation', { name: 'Main (mobile)' })).toBeNull()
   })
 
-  it('links the older screens until their replacements are built', async () => {
+  it('has no older-screens group left: the Q&A DB went in P35', async () => {
     smeSession()
     renderApp('/sme')
-    const older = await screen.findByRole('group', { name: 'Older screens' })
-    expect(
-      within(older)
-        .getAllByRole('link')
-        .map((l) => l.getAttribute('href')),
-    ).toEqual(['/qna', '/schema']) // Evaluated and AI Evaluation went in P32
+    const sidebar = await screen.findByRole('navigation', { name: 'SME sections' })
+    expect(within(sidebar).queryByRole('group', { name: 'Older screens' })).toBeNull()
+    expect(within(sidebar).queryByRole('link', { name: 'Q&A DB' })).toBeNull()
   })
 
-  it('has a header with the tab title, a placeholder search and bell, and the user menu', async () => {
+  it('has a header with the tab title, the search, the bell and the user menu', async () => {
     smeSession()
     const user = userEvent.setup()
     renderApp('/sme')
     const banner = await screen.findByRole('banner')
     expect(within(banner).getByText('My Assignments')).toBeInTheDocument()
-    const search = within(banner).getByRole('searchbox', { name: /Search/ })
-    expect(search).toBeDisabled()
-    expect(search).toHaveAttribute('title', expect.stringMatching(/later update/))
-    const bell = within(banner).getByRole('button', { name: 'Notifications' })
-    expect(bell).toBeDisabled()
-    expect(bell).toHaveAttribute('title', expect.stringMatching(/later update/))
+    expect(within(banner).getByRole('combobox', { name: /Search/ })).toBeEnabled()
+    expect(within(banner).getByRole('button', { name: 'Notifications' })).toBeEnabled()
     expect(within(banner).getByRole('button', { name: /Account menu for Asha Rao/ })).toBeVisible()
 
     const sidebar = screen.getByRole('navigation', { name: 'SME sections' })
     await user.click(within(sidebar).getByRole('link', { name: 'My Reports' }))
     expect(await within(banner).findByText('My Reports')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Your reports come later' })).toBeInTheDocument()
-  })
-
-  it('shows a short empty state for each section not built yet', async () => {
-    smeSession()
-    const user = userEvent.setup()
-    renderApp('/sme')
-    const sidebar = await screen.findByRole('navigation', { name: 'SME sections' })
-    const empty: [string, string][] = [
-      ['Manage Question Papers', 'Question papers come next'],
-      ['My Profile', 'Your profile page comes later'],
-      ['My Reports', 'Your reports come later'],
-    ]
-    for (const [link, text] of empty) {
-      await user.click(within(sidebar).getByRole('link', { name: link }))
-      expect(await screen.findByRole('heading', { name: link, level: 1 })).toBeInTheDocument()
-      expect(screen.getByRole('heading', { name: text })).toBeInTheDocument()
-    }
+    expect(screen.getByRole('heading', { name: 'My Reports', level: 1 })).toBeInTheDocument()
   })
 
   it('opens the sidebar from the menu button and gives focus back on Escape', async () => {

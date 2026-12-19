@@ -30,6 +30,7 @@ const CAPABILITIES: Record<Role, string[]> = {
     'upload_booklets',
     'view_overview',
     'view_progress',
+    'receive_notices',
   ],
   sme: [
     'author_content',
@@ -38,8 +39,9 @@ const CAPABILITIES: Record<Role, string[]> = {
     'submit_units',
     'view_own_work',
     'view_progress',
+    'receive_notices',
   ],
-  governor: ['freeze_units'],
+  governor: ['freeze_units', 'return_units', 'view_marks', 'receive_notices'],
 }
 
 /**
@@ -71,6 +73,12 @@ export class FakeApi {
     subject_ids: string[]
   }[] = []
   students: { id: string; name: string; usn: string; class_section: string }[] = []
+  /** Schemas and papers (P33, P34): the newest version of each, as the server returns them. */
+  blueprints = new Map<string, Blueprint>([['schema-1', blueprintOf('schema-1', MATRIX, 1)]])
+  /** The versions whose paper PDF was asked for ("paper-3 v2"). */
+  pdfRequests: string[] = []
+  /** The question bank (P35: a new question is added here). */
+  questions: Question[] = QUESTIONS.map((q) => ({ ...q }))
   private nextId = 1
   /** Who signs in next: an SME by default (the screens under test are the SME's). A test may
    * change it between sign-ins (the admin, then the SME, P26). */
@@ -265,6 +273,32 @@ export class FakeApi {
       case 'GET /delegation-requests':
         return json(200, [])
 
+      // The Governor's dashboard (P39): figures from frozen units only; nothing frozen here.
+      case 'GET /governor/summary':
+        return json(200, {
+          academic_year: { start: '2026-07-01', end: '2027-07-01', label: '2026-27' },
+          units_waiting: 0,
+          overdue_units: 0,
+          frozen_this_year: 0,
+          booklets_marked: 0,
+          booklets_unmarked: 0,
+          mean_percent: null,
+          pass_rate: null,
+          pass_percent: 40,
+          open_report_requests: 0,
+          attention: [],
+        })
+
+      // The SME's bell and search (P37): nothing to tell, nothing found.
+      case 'GET /notifications/unread-count':
+        return json(200, { unread: 0 })
+      case 'GET /notifications':
+        return json(200, { items: [], total: 0, unread: 0, limit: 20, offset: 0 })
+      case 'POST /notifications/read-all':
+        return json(200, { marked: 0 })
+      case 'GET /search':
+        return json(200, { units: [], students: [], papers: [], schemas: [], questions: [] })
+
       // The SME's own figures (P31): nothing handed in yet.
       case 'GET /me/assignments/summary':
         return json(200, {
@@ -346,18 +380,83 @@ export class FakeApi {
         })
       }
 
+      case 'GET /schemas': {
+        const schemas = [...this.blueprints.values()].filter((b) => b.kind === 'schema')
+        return json(200, {
+          items: schemas.map((b) => ({
+            ...b,
+            used_in: [...this.blueprints.values()].filter((p) => p.from_schema === b.id).length,
+          })),
+          batches: [],
+        })
+      }
+
+      case 'GET /blueprints': {
+        const kind = url.searchParams.get('kind')
+        return json(
+          200,
+          [...this.blueprints.values()].filter((b) => !kind || b.kind === kind),
+        )
+      }
+
+      case 'GET /papers': {
+        const papers = [...this.blueprints.values()].filter((b) => b.kind === 'paper')
+        return json(200, {
+          items: papers.map((b) => ({
+            ...b,
+            created_at: b.updated_at,
+            in_use: false,
+          })),
+          total: papers.length,
+          limit: 12,
+          offset: 0,
+          descriptors: [...new Set(papers.map((b) => b.descriptor).filter(Boolean))],
+        })
+      }
+
+      case 'POST /papers': {
+        const id = this.newId('paper')
+        const document = {
+          ...STARTER,
+          title: body.title,
+          subject_id: body.subject_id,
+          descriptor: body.descriptor ?? '',
+        }
+        const made = blueprintOf(id, document, 1)
+        this.blueprints.set(id, made)
+        return json(201, made)
+      }
+
       case 'GET /question-topics':
         return json(200, ['Electromagnetism', 'Optics'])
 
       case 'GET /questions': {
         const level = url.searchParams.get('difficulty')
         const word = (url.searchParams.get('keyword') ?? '').toLowerCase()
-        const items = QUESTIONS.filter(
+        const items = this.questions.filter(
           (q) =>
             (!level || q.difficulty === level) &&
             (!word || `${q.text} ${q.code}`.toLowerCase().includes(word)),
         )
         return json(200, { items, total: items.length, limit: 12, offset: 0 })
+      }
+
+      case 'POST /questions': {
+        const id = `q-${this.questions.length + 1}`
+        const made = {
+          id,
+          version: 1,
+          code: String(body.code),
+          text: String(body.text),
+          max_marks: Number(body.max_marks),
+          difficulty: String(body.difficulty),
+          category: String(body.category ?? ''),
+          subject_id: String(body.subject_id),
+          subject_name: 'Physics',
+          key_count: body.reference_answer ? 1 : 0,
+        }
+        this.questions.push(made)
+        return json(201, questionDetail(made))
       }
 
       case 'GET /accounts':
@@ -408,8 +507,68 @@ export class FakeApi {
           Object.assign(found, body, { usn: String(body.usn).toUpperCase() })
           return json(200, found)
         }
-        const one = /^GET \/questions\/(q-\d+)$/.exec(key)
-        const found = one ? QUESTIONS.find((q) => q.id === one[1]) : undefined
+        const blueprint = /^(GET|PUT) \/blueprints\/([^/]+)$/.exec(key)
+        if (blueprint) {
+          const found = this.blueprints.get(blueprint[2] as string)
+          if (!found) return json(404, { detail: 'Not found.' })
+          if (blueprint[1] === 'GET') return json(200, found)
+          const saved = blueprintOf(found.id, { ...body, kind: found.kind }, found.version + 1)
+          this.blueprints.set(found.id, saved)
+          return json(200, saved)
+        }
+        const generate = /^POST \/blueprints\/([^/]+)\/paper$/.exec(key)
+        if (generate) {
+          const schema = this.blueprints.get(generate[1] as string)
+          if (!schema) return json(404, { detail: 'Not found.' })
+          const id = this.newId('paper')
+          const paper = blueprintOf(
+            id,
+            {
+              ...(schema.document as Doc),
+              kind: 'paper',
+              title: `${schema.title} paper`,
+              from_schema: schema.id,
+            },
+            1,
+          )
+          this.blueprints.set(id, paper)
+          return json(201, paper)
+        }
+        const pdf = /^GET \/blueprints\/([^/]+)\/versions\/(\d+)\/paper\.pdf$/.exec(key)
+        if (pdf) {
+          const found = this.blueprints.get(pdf[1] as string)
+          if (!found || found.kind !== 'paper') return json(404, { detail: 'Not found.' })
+          this.pdfRequests.push(`${found.id} v${pdf[2]}`)
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/pdf',
+            body: tinyPdf(found.title),
+          })
+        }
+        const usage = /^GET \/questions\/(q-\d+)\/usage$/.exec(key)
+        if (usage) {
+          const papers = [...this.blueprints.values()]
+            .filter(
+              (b) =>
+                b.kind === 'paper' &&
+                JSON.stringify(b.document).includes(`"question_id":"${usage[1]}"`),
+            )
+            .map((b) => ({ id: b.id, title: b.title, exam_code: b.exam_code, open_units: [] }))
+          return json(200, { papers })
+        }
+        const one = /^(GET|PUT) \/questions\/(q-\d+)$/.exec(key)
+        const found = one ? this.questions.find((q) => q.id === one[2]) : undefined
+        if (found && one?.[1] === 'PUT') {
+          Object.assign(found, {
+            version: found.version + 1,
+            text: String(body.text),
+            code: String(body.code),
+            max_marks: Number(body.max_marks),
+            difficulty: String(body.difficulty),
+            category: String(body.category ?? ''),
+          })
+          return json(200, questionDetail(found))
+        }
         if (found) return json(200, questionDetail(found))
         return json(599, { detail: `fake API has no ${key}` })
       }
@@ -419,23 +578,36 @@ export class FakeApi {
 
 const SUBJECT = '33333333-3333-4333-8333-333333333333'
 
-const QUESTIONS = [
+interface Question {
+  id: string
+  version: number
+  code: string
+  text: string
+  max_marks: number
+  difficulty: string
+  category: string
+  subject_id: string
+  subject_name: string
+  key_count: number
+}
+
+const QUESTIONS: Question[] = [
   ['q-1', 'PHY-Q1', 'State Lenz’s law.', 'easy', 4],
   ['q-2', 'PHY-Q2', 'Define resonance in an LCR circuit.', 'hard', 5],
 ].map(([id, code, text, difficulty, marks]) => ({
-  id,
+  id: String(id),
   version: 1,
-  code,
-  text,
-  max_marks: marks,
-  difficulty,
+  code: String(code),
+  text: String(text),
+  max_marks: Number(marks),
+  difficulty: String(difficulty),
   category: 'Electromagnetism',
   subject_id: SUBJECT,
   subject_name: 'Physics',
   key_count: 1,
 }))
 
-function questionDetail(q: (typeof QUESTIONS)[number]) {
+function questionDetail(q: Question) {
   return {
     ...q,
     reference_answers: [
@@ -468,4 +640,113 @@ function questionDetail(q: (typeof QUESTIONS)[number]) {
     key_files: [],
     diagrams: [],
   }
+}
+
+// --- schemas and papers (P33, P34) ------------------------------------------------------------
+
+type Doc = Record<string, unknown> & {
+  title: string
+  kind: 'schema' | 'paper'
+  sections: { items: { question_id?: string | null }[] }[]
+}
+
+export type Blueprint = ReturnType<typeof blueprintOf>
+
+function section(marks: number[]) {
+  return {
+    label: 'A',
+    title: '',
+    method: 'semantic_rubric',
+    choice: { rule: 'all' },
+    items: marks.map((m, i) => ({
+      type: 'question',
+      label: String(i + 1),
+      marks: m,
+      question_id: null,
+    })),
+  }
+}
+
+const HEADER = {
+  schema_version: '1.2',
+  course_code: 'PHY-501',
+  exam_code: '',
+  subject_id: SUBJECT,
+  duration_minutes: 180,
+  negative_marking: 0,
+  mark_step: 0.5,
+  target_batch: '',
+  weightage_note: '',
+  description: '',
+  descriptor: '',
+  from_schema: null,
+}
+
+/** A schema whose two slots fit the two bank questions (4 and 5 marks). */
+const MATRIX: Doc = {
+  ...HEADER,
+  kind: 'schema',
+  title: 'Physics Matrix',
+  total_marks: 9,
+  sections: [section([4, 5])],
+}
+
+/** The server's starter paper (P34): five unlinked 2-mark questions. */
+const STARTER: Doc = {
+  ...HEADER,
+  kind: 'paper',
+  title: '',
+  total_marks: 10,
+  sections: [section([2, 2, 2, 2, 2])],
+}
+
+function blueprintOf(id: string, document: Doc, version: number) {
+  const leaves = document.sections.flatMap((s) => s.items)
+  return {
+    id,
+    version,
+    title: document.title,
+    course_code: String(document.course_code ?? ''),
+    exam_code: String(document.exam_code ?? ''),
+    subject_id: SUBJECT,
+    subject_name: 'Physics',
+    total_marks: Number(document.total_marks),
+    duration_minutes: (document.duration_minutes as number | null) ?? null,
+    section_count: document.sections.length,
+    question_count: leaves.length,
+    unlinked_count: leaves.filter((l) => !l.question_id).length,
+    kind: document.kind,
+    target_batch: String(document.target_batch ?? ''),
+    weightage_note: String(document.weightage_note ?? ''),
+    description: String(document.description ?? ''),
+    descriptor: String(document.descriptor ?? ''),
+    from_schema: (document.from_schema as string | null) ?? null,
+    updated_at: '2026-11-09T10:00:00Z',
+    structure_locked: false,
+    document: { ...document, schema_version: '1.2' },
+  }
+}
+
+/** A real one-page PDF naming the paper, small enough to write by hand (offsets computed). */
+function tinyPdf(title: string): Buffer {
+  const text = title.replace(/[()\\]/g, ' ').replace(/[^\x20-\x7e]/g, '?')
+  const stream = `BT /F1 18 Tf 72 760 Td (${text}) Tj ET`
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+  ]
+  let out = '%PDF-1.4\n'
+  const offsets: number[] = []
+  objects.forEach((o, i) => {
+    offsets.push(out.length)
+    out += `${i + 1} 0 obj\n${o}\nendobj\n`
+  })
+  const xref = out.length
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`
+  for (const o of offsets) out += `${String(o).padStart(10, '0')} 00000 n \n`
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+  return Buffer.from(out, 'latin1')
 }

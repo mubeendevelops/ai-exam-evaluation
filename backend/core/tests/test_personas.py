@@ -36,9 +36,37 @@ def test_the_capability_table() -> None:
     assert Capability.EVALUATE not in admin and Capability.AUTHOR_CONTENT not in admin  # D167
     assert {Capability.MANAGE_SMES, Capability.MANAGE_SUBJECTS} <= admin
     assert Capability.UPLOAD_BOOKLETS in admin and Capability.UPLOAD_BOOKLETS not in sme  # D162
-    assert CAPABILITIES[Role.GOVERNOR] == frozenset({Capability.FREEZE_UNITS})  # P28
+    assert CAPABILITIES[Role.GOVERNOR] == frozenset(  # P28, P39 (D248)
+        {
+            Capability.FREEZE_UNITS,
+            Capability.RETURN_UNITS,
+            Capability.VIEW_MARKS,
+            Capability.RECEIVE_NOTICES,
+            Capability.VIEW_WORKLOAD,  # P41 (D258)
+            Capability.SET_PASS_PERCENT,  # P41 (D250, D267)
+            Capability.VIEW_AUDIT,  # P42 (D254)
+            Capability.REQUEST_REPORTS,  # P43 (D255)
+        }
+    )
+    assert all(Capability.RECEIVE_NOTICES in caps for caps in CAPABILITIES.values())
     assert Capability.VIEW_OWN_WORK in sme and Capability.VIEW_OWN_WORK not in admin  # P31
+    assert Capability.HANDLE_REPORT_REQUESTS in admin  # P43 (D255)
     assert {c for caps in CAPABILITIES.values() for c in caps} == set(Capability)
+
+
+def test_the_admin_never_sees_marks() -> None:
+    """D167, D248: marks are the Governor's. Mutation-checked in P39 (giving the admin
+    VIEW_MARKS fails this test and the persona sweep)."""
+    assert Capability.VIEW_MARKS not in CAPABILITIES[Role.ADMIN]
+    assert Capability.VIEW_MARKS not in CAPABILITIES[Role.SME]
+    assert Capability.VIEW_MARKS in CAPABILITIES[Role.GOVERNOR]
+    # P41: the workload and the pass percentage are the Governor's alone (D258, D267).
+    for capability in (
+        Capability.VIEW_WORKLOAD,
+        Capability.SET_PASS_PERCENT,
+        Capability.VIEW_AUDIT,
+    ):
+        assert {r for r, caps in CAPABILITIES.items() if capability in caps} == {Role.GOVERNOR}
 
 
 def test_a_disabled_user_can_do_nothing(mem: InMemory) -> None:

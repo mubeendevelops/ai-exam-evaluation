@@ -36,15 +36,6 @@ export function RequireCapability({ capability }: { capability: Capability }) {
   return <Outlet />
 }
 
-/** The Governor's page: the other personas go home. */
-export function RequireGovernor() {
-  const { state } = useAuth()
-  if (state.status === 'authenticated' && state.me.user.role !== 'governor') {
-    return <Navigate to={homeOf(state.me)} replace />
-  }
-  return <Outlet />
-}
-
 /**
  * Landing and sign-in pages: a visitor who is already signed in goes straight to the app. They
  * render while the refresh cookie is checked, so a first-time visitor never waits on it.

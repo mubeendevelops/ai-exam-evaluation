@@ -94,7 +94,10 @@ function SubmissionPanel({ unit }: { unit: WorkUnitDetail }) {
       </div>
       {unit.state === 'open' && (
         <p className="text-xs text-gray-300">
-          Returned to {unit.owner.name} with the note: <q className="text-amber-200">{note}</q>
+          {submission?.returned_by_role === 'governor'
+            ? `Sent back by the Governor (${submission.returned_by?.name ?? 'Governor'})`
+            : `Returned by ${submission?.returned_by?.name ?? 'the admin'}`}{' '}
+          to {unit.owner.name} with the note: <q className="text-amber-200">{note}</q>
         </p>
       )}
       {unit.state !== 'open' && submission && (

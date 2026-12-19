@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { healthy, meOf, tokenOf } from '../../test/fixtures'
 import { adminSession } from '../../test/adminFixtures'
 import { mockApi } from '../../test/mockApi'
+import { governorSession } from '../../test/governorFixtures'
 import { renderApp } from '../../test/render'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -46,7 +47,7 @@ describe('admin portal shell', () => {
     const sidebar = await screen.findByRole('navigation', { name: 'Admin sections' })
     const empty: [string, string][] = [
       ['SME Progress Reports', 'No progress to report yet'],
-      ['Audit & External Reports', 'Reports come later'],
+      ['Audit & External Reports', 'No report requests'],
     ]
     for (const [link, text] of empty) {
       await user.click(within(sidebar).getByRole('link', { name: link }))
@@ -88,14 +89,10 @@ describe('admin portal shell', () => {
     expect(screen.queryByRole('navigation', { name: 'Admin sections' })).toBeNull()
   })
 
-  it('lets the Governor see only the placeholder', async () => {
-    mockApi({
-      'POST /api/v1/auth/refresh': { json: tokenOf({ role: 'governor' }) },
-      'GET /api/v1/auth/me': { json: meOf({ role: 'governor' }) },
-      'GET /api/v1/health': { json: healthy },
-    })
+  it('sends the Governor to the Governor dashboard (P39)', async () => {
+    governorSession()
     renderApp('/admin')
-    expect(await screen.findByRole('heading', { name: 'Governor portal' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Dashboard', level: 1 })).toBeInTheDocument()
     expect(screen.queryByRole('navigation', { name: 'Admin sections' })).toBeNull()
   })
 })

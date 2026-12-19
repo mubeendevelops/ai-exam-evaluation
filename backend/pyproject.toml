@@ -70,12 +70,21 @@ allowed-confusables = ["α", "β", "−", "×", "’"]
 "core/src/tarn_core/testing/queue_contract.py" = ["S101"]
 "core/src/tarn_core/testing/overview_contract.py" = ["S101"]
 "core/src/tarn_core/testing/assignments_contract.py" = ["S101"]
+"core/src/tarn_core/testing/reports_contract.py" = ["S101"]
 "core/src/tarn_core/testing/student_list_contract.py" = ["S101"]
 "core/src/tarn_core/testing/blueprint_list_contract.py" = ["S101"]
+"core/src/tarn_core/testing/notifications_contract.py" = ["S101"]
+"core/src/tarn_core/testing/search_contract.py" = ["S101"]
+"core/src/tarn_core/testing/governor_contract.py" = ["S101"]
+"core/src/tarn_core/testing/analytics_contract.py" = ["S101"]
+"core/src/tarn_core/testing/audit_log_contract.py" = ["S101"]
+"core/src/tarn_core/testing/report_requests_contract.py" = ["S101"]
 # The P21 journey and tenancy sweep: tests that run on both the in-memory and PostgreSQL stacks.
 "api/src/tarn_api/journey.py" = ["S101"]
 "api/src/tarn_api/tenancy_sweep.py" = ["S101"]
 "api/src/tarn_api/admin_journey.py" = ["S101"]  # P30, the same on both stacks
+"api/src/tarn_api/sme_journey.py" = ["S101"]  # P38, the same on both stacks
+"api/src/tarn_api/governor_journey.py" = ["S101"]  # P44, the same on both stacks
 # Migrations build DDL from constants (table names, policy expressions), never from input.
 "**/migrations/**" = ["S608"]
 
@@ -99,7 +108,7 @@ files = [
 
 # PyMuPDF ships no type information for its document API.
 [[tool.mypy.overrides]]
-module = ["tarn_adapters.imaging.pdf", "tarn_adapters.sheets.pdf"]
+module = ["tarn_adapters.imaging.pdf", "tarn_adapters.sheets.pdf", "tarn_adapters.sheets.paper"]
 disallow_untyped_calls = false
 
 # The OCR libraries (P10) are optional (the `ocr` and `cloud-ocr` groups) and untyped or huge:

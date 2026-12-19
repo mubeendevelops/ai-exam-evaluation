@@ -13,10 +13,14 @@ from dataclasses import dataclass, field
 from sqlalchemy import Connection, Engine, create_engine, text
 from sqlalchemy.engine import make_url
 
+from tarn_adapters.postgres.analytics import PgAnalyticsRepository
 from tarn_adapters.postgres.audit import PgAuditSink
+from tarn_adapters.postgres.audit_log import PgAuditLog
 from tarn_adapters.postgres.calibrations import PgCalibrationStore
 from tarn_adapters.postgres.jobs import JobSettings, PgJobQueue
+from tarn_adapters.postgres.notifications import PgNotificationRepository
 from tarn_adapters.postgres.overview import PgOverviewRepository
+from tarn_adapters.postgres.report_requests import PgReportRequestRepository
 from tarn_adapters.postgres.repositories import (
     PgBookletRepository,
     PgCollegeRepository,
@@ -66,9 +70,13 @@ class PostgresSession:
     content: PgContentRepository = field(init=False)
     units: PgUnitRepository = field(init=False)
     overview: PgOverviewRepository = field(init=False)
+    analytics: PgAnalyticsRepository = field(init=False)
+    audit_log: PgAuditLog = field(init=False)
     booklets: PgBookletRepository = field(init=False)
     scores: PgScoreRepository = field(init=False)
     sheets: PgResultSheetRepository = field(init=False)
+    notifications: PgNotificationRepository = field(init=False)
+    report_requests: PgReportRequestRepository = field(init=False)
     audit: PgAuditSink = field(init=False)
     jobs: PgJobQueue = field(init=False)
     calibrations: PgCalibrationStore = field(init=False)
@@ -82,9 +90,13 @@ class PostgresSession:
         self.content = PgContentRepository(self.conn)
         self.units = PgUnitRepository(self.conn)
         self.overview = PgOverviewRepository(self.conn)
+        self.analytics = PgAnalyticsRepository(self.conn)
+        self.audit_log = PgAuditLog(self.conn)
         self.booklets = PgBookletRepository(self.conn)
         self.scores = PgScoreRepository(self.conn)
         self.sheets = PgResultSheetRepository(self.conn)
+        self.notifications = PgNotificationRepository(self.conn)
+        self.report_requests = PgReportRequestRepository(self.conn)
         self.audit = PgAuditSink(self.conn)
         self.jobs = PgJobQueue(self.conn, self.job_settings)
         self.calibrations = PgCalibrationStore(self.conn)

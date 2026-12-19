@@ -5,7 +5,12 @@
   in the machine stages and open amendment drafts are refused: they are still changing. The
   locks on the unit's booklets are released. From then on nothing in the unit changes
   (``services.unit_guard``).
-- **Return** (the admin, with a note): the unit is open again for its SME, who is emailed.
+- **Notices** (P43, D256, D260): a submission is told to the Governor and the admin, a freeze
+  to the admin and the unit's SME, in the app and by email (codes, titles and dates only).
+- **Return** (the admin, or the Governor since P40, with a note): the unit is open again for
+  its SME, who is notified and emailed; the submission records who returned it.
+- **Preview** (the Governor, P40, D251): the frozen record a submitted unit would get, built
+  by the freeze's own code; nothing written, nothing audited.
 - **Freeze** (the Governor): the unit is signed off for good. The frozen record (marks per
   booklet and answer, the paper versions with their slots, the result sheet versions) is
   written in the same transaction; reports read it (D168), and it stays when the paper and its
@@ -16,6 +21,7 @@ the submission rows."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from datetime import UTC
 from decimal import Decimal
 
 from tarn_core.domain.audit import AuditAction
@@ -24,6 +30,7 @@ from tarn_core.domain.booklet import APPROVED_STATUSES, AnswerStatus, Booklet, B
 from tarn_core.domain.common import JsonValue
 from tarn_core.domain.content import Question, Subject
 from tarn_core.domain.personas import Capability
+from tarn_core.domain.tenancy import Role, User
 from tarn_core.domain.unit import (
     FrozenAnswer,
     FrozenBooklet,
@@ -57,6 +64,7 @@ from tarn_core.ports.identity import EmailMessage, Mailer
 from tarn_core.ports.repositories import (
     BookletRepository,
     ContentRepository,
+    NotificationRepository,
     ResultSheetRepository,
     ScoreRepository,
     UnitRepository,
@@ -65,6 +73,7 @@ from tarn_core.ports.repositories import (
 from tarn_core.services._support import Runtime
 from tarn_core.services.access import require
 from tarn_core.services.blueprint_document import blueprint_to_document
+from tarn_core.services.notifications import Notices, active_with_role
 from tarn_core.services.transfers import check_reason
 from tarn_core.services.unit_guard import closed_message
 
@@ -91,6 +100,13 @@ NEEDS_REASON = "Give a reason for each booklet that is not marked ({n} without o
 NO_REASON_NEEDED = "A marked booklet needs no reason: remove it from the list."
 NOT_IN_UNIT = "A booklet in the list is not in this unit."
 NOT_SUBMITTED = "Only a submitted unit can be returned or frozen."
+
+RETURNED_BY: Mapping[Role, str] = {
+    Role.ADMIN: "your admin",
+    Role.GOVERNOR: "the Governor",
+    Role.SME: "an SME",
+}
+"""Who sent a unit back, as the SME's email says it (D252)."""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -157,6 +173,7 @@ class UnitFlowService:
         content: ContentRepository,
         mailer: Mailer,
         runtime: Runtime,
+        notifications: NotificationRepository,
     ) -> None:
         self._units = units
         self._users = users
@@ -166,6 +183,7 @@ class UnitFlowService:
         self._content = content
         self._mailer = mailer
         self._rt = runtime
+        self._notices = Notices(notifications, runtime)
 
     # --- reading -----------------------------------------------------------------------------
 
@@ -179,6 +197,17 @@ class UnitFlowService:
         if record is None:
             raise NotFoundError(f"frozen record of unit {unit_id}")
         return record
+
+    def preview(self, college_id: CollegeId, actor_id: UserId, unit_id: UnitId) -> FrozenUnit:
+        """The frozen record a submitted unit would get if it were frozen now (D251), built by
+        the same function the freeze uses: what the Governor reviews is what is frozen. Nothing
+        is written or audited. Any unit that is not submitted is not found."""
+        require(self._users.get(college_id, actor_id), Capability.VIEW_MARKS)
+        unit = self._units.get(college_id, unit_id)
+        submission = self.latest_submission(college_id, unit.id)
+        if unit.state is not UnitState.SUBMITTED or submission is None or submission.returned:
+            raise NotFoundError(f"unit {unit_id}")
+        return self._record(college_id, actor_id, unit, submission)
 
     # --- submit ------------------------------------------------------------------------------
 
@@ -281,6 +310,22 @@ class UnitFlowService:
                 "request_withdrawn": None if request is None else str(request.id),
             },
         )
+        # P43 (D256, D260): the Governor and the admin are told, in the app and by email.
+        told = active_with_role(self._users, college_id, (Role.GOVERNOR, Role.ADMIN))
+        self._notices.unit_submitted(submitted, told)
+        for user in told:
+            self._mailer.send(
+                self._unit_email(
+                    college_id,
+                    submitted,
+                    user,
+                    subject=f"Tarn: unit {unit.code} submitted for sign-off",
+                    line=(
+                        f"The unit {unit.code} was submitted on {self._today()} and waits for "
+                        "the Governor's sign-off."
+                    ),
+                )
+            )
         return submitted
 
     # --- return ------------------------------------------------------------------------------
@@ -294,7 +339,7 @@ class UnitFlowService:
         note: str,
         expected_version: int | None = None,
     ) -> Unit:
-        require(self._users.get(college_id, actor_id), Capability.RETURN_UNITS)
+        actor = require(self._users.get(college_id, actor_id), Capability.RETURN_UNITS)
         note = check_reason(note, "note")
         unit = self._units.get(college_id, unit_id)
         self._check_version(unit, expected_version)
@@ -320,27 +365,34 @@ class UnitFlowService:
                 "version": reopened.version,
                 "submission_id": str(submission.id),
                 "note_given": True,
+                "by": actor.role.value,
             },
         )
+        self._notices.returned(reopened, note, by=actor.role)
         owner = self._users.get(college_id, unit.owner_id)
         self._mailer.send(
-            self._returned_email(college_id, reopened, owner.email, owner.display_name, note)
+            self._returned_email(
+                college_id, reopened, owner.email, owner.display_name, note, by=actor.role
+            )
         )
         return reopened
 
     def _returned_email(
-        self, college_id: CollegeId, unit: Unit, to: str, name: str, note: str
+        self, college_id: CollegeId, unit: Unit, to: str, name: str, note: str, *, by: Role
     ) -> EmailMessage:
         paper = paper_summary(self._content, self._units, college_id, unit.id, unit.paper_id)
+        who = RETURNED_BY[by]
+        who_ = who[0].upper() + who[1:]
         return EmailMessage(
             to=to,
             subject=f"Tarn: unit {unit.code} returned to you",
             text=(
                 f"Hello {name},\n\n"
-                f"Your admin has returned the unit {unit.code} to you; it is open again.\n\n"
+                f"{who_} has returned the unit {unit.code} to you; it is open "
+                "again.\n\n"
                 f"Paper: {paper.title} ({paper.exam_code})\n"
                 f"Student year: {unit.year}\n\n"
-                f"The admin's note:\n{note}\n\n"
+                f"{who_}'s note:\n{note}\n\n"
                 "Sign in to Tarn AI Evaluation, make the changes and submit the unit again."
             ),
         )
@@ -383,7 +435,52 @@ class UnitFlowService:
                 "papers": len(record.papers),
             },
         )
+        # P43 (D256, D260): the admin and the unit's SME are told, in the app and by email.
+        told = active_with_role(self._users, college_id, (Role.ADMIN,))
+        owner = self._users.get(college_id, unit.owner_id)
+        if owner.active:
+            told.append(owner)
+        self._notices.unit_frozen(frozen, told)
+        for user in told:
+            self._mailer.send(
+                self._unit_email(
+                    college_id,
+                    frozen,
+                    user,
+                    subject=f"Tarn: unit {unit.code} frozen and signed off",
+                    line=(
+                        f"The Governor froze and signed off the unit {unit.code} on "
+                        f"{self._today()}. Nothing in it changes any more."
+                    ),
+                )
+            )
         return frozen
+
+    def _today(self) -> str:
+        return self._rt.clock.now().astimezone(UTC).date().isoformat()
+
+    def _unit_email(
+        self, college_id: CollegeId, unit: Unit, to: User, *, subject: str, line: str
+    ) -> EmailMessage:
+        """Codes, titles and dates only (D260): never a student, a mark, a note or a reason."""
+        paper = paper_summary(self._content, self._units, college_id, unit.id, unit.paper_id)
+        try:
+            subject_name = self._content.get(college_id, Subject, unit.subject_id).name
+        except NotFoundError:
+            subject_name = "(deleted)"
+        return EmailMessage(
+            to=to.email,
+            subject=subject,
+            text=(
+                f"Hello {to.display_name},\n\n"
+                f"{line}\n\n"
+                f"Paper: {paper.title} ({paper.exam_code})\n"
+                f"Subject: {subject_name}\n"
+                f"Student year: {unit.year}\n"
+                f"Due date: {unit.due_date.isoformat()}\n\n"
+                "Sign in to Tarn AI Evaluation to see the unit."
+            ),
+        )
 
     def _record(
         self, college_id: CollegeId, actor_id: UserId, unit: Unit, submission: UnitSubmission
@@ -532,6 +629,7 @@ class UnitFlowService:
 __all__ = [
     "MACHINE",
     "MARKED",
+    "RETURNED_BY",
     "PaperSummary",
     "UnitFlowService",
     "paper_summary",
