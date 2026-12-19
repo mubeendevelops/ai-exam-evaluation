@@ -1,0 +1,25 @@
+LISTENERS
+Revision
+The table below Shows Selected fields and data
+types in Micro-Sift access. Use it to answer the
+feg questions.
+
+Field
+Data types
+fullName
+Text
+Matric No
+Number
+BCoB.
+Date and time
+Fees.
+Number
+Address
+Text
+
+1) What is the appropriat Data-type for the feg
+fields.
+2) If MS-Access is running, describe the proced-
+ure to
+3) create a table with fields above
+4) Set the Primary Key as Matric no

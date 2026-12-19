@@ -1,0 +1,38 @@
+{
+ "booklets": 83,
+ "student_groups": 71,
+ "pages": 1938,
+ "kinds": {
+  "cover": 83,
+  "answer": 1852,
+  "bad_scan": 3
+ },
+ "booklets_per_split": {
+  "val": 15,
+  "train": 50,
+  "test": 18
+ },
+ "flags": {
+  "no_bottom_edge": 7,
+  "nearly_empty": 24,
+  "no_margin": 29,
+  "text_cut_right": 15,
+  "skew_from_edge": 2,
+  "looks_like_cover": 1,
+  "no_skew": 1
+ },
+ "answer_pages_flagged": 71,
+ "tilt_before_p50_p95_max": [
+  0.65,
+  2.611,
+  4.3
+ ],
+ "tilt_after_p50_p95_max": [
+  0.05,
+  0.075,
+  0.15
+ ],
+ "ms_per_page_one_core": 337.9,
+ "wall_s_8_workers": 96.3,
+ "pages_per_s": 20.1
+}

@@ -1,0 +1,14 @@
+The table below shows
+types in Microsoft access like it to crime be
+F F G Q V W S t i c i o n s .
+Field Prototype
+fullname Text
+Matric Number
+D.B. D.tecnture
+Fees Number
+i) What is the appropriate Dialect type for the Fig
+fields
+2) If RS-Access is running, describe the price-
+like t=
+i) create a table with fields above
+ii) Set the primary key as not no

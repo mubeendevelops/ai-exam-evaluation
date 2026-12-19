@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Answer sheet reading architecture</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#1c2230;--mute:#596377;--line:#d3d9e3;--acc:#2f63d0;--ok:#1f8a4c;--warn:#b06a00;--chip:#eef2f8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13161c;--card:#1d222b;--ink:#e6e9ef;--mute:#9aa4b5;--line:#343b48;--acc:#7ea2ff;--ok:#4fc07f;--warn:#e0b25a;--chip:#262c37}}
+:root[data-theme="dark"]{--bg:#13161c;--card:#1d222b;--ink:#e6e9ef;--mute:#9aa4b5;--line:#343b48;--acc:#7ea2ff;--ok:#4fc07f;--warn:#e0b25a;--chip:#262c37}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px}
+header h1{font-size:19px;margin:0 0 4px}
+nav{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px}nav a{color:var(--acc);text-decoration:none}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 70px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:16px 0}
+h2{font-size:18px;margin:4px 0 10px}h3{font-size:16px;margin:14px 0 6px}
+.note{color:var(--mute)}.box{border-left:5px solid var(--acc);background:rgba(120,140,180,.08);padding:8px 14px;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;margin:6px 0}td,th{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}th{background:var(--chip)}
+.diagram{overflow-x:auto;background:#fff;border-radius:8px;padding:8px;border:1px solid var(--line)}
+code,pre{background:var(--chip);border-radius:4px}code{padding:1px 5px}pre{padding:10px;overflow-x:auto;font-size:13px}
+.calc{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 16px}
+.calc label{display:flex;flex-direction:column;font-size:14px;color:var(--mute)}
+.calc input{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+.out td:last-child{font-weight:650;text-align:right}
+.tag{font-size:12px;padding:1px 7px;border-radius:10px;background:var(--chip);color:var(--mute);white-space:nowrap}
+.m{color:var(--ok)}.a{color:var(--warn)}
+a{color:var(--acc)}
+button{font:inherit;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:6px;padding:3px 10px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <h1>Reading handwritten answer sheets: cost-optimised architecture</h1>
+  <nav><a href="#summary">Summary</a><a href="#arch">Architecture</a><a href="#flow">Per-page flow</a><a href="#stages">Stages</a><a href="#compute">Compute savings</a><a href="#cost">Cost calculator</a><a href="#coupling">Plug-in contract</a><a href="#limits">Measured vs assumed</a><button id="theme">Theme</button></nav>
+</header>
+<main>
+
+<section id="summary">
+<h2>Summary</h2>
+<div class="box"><p><b>Principle: the original scan is never altered, nothing is silently corrected, and a teacher has the final say.</b></p>
+<ul>
+<li><b>No model subscriptions.</b> All reading runs on free, open models (PaddleOCR-VL-1.6, GLM-OCR) on a rented GPU that runs only while there is work.</li>
+<li><b>One paid API, used narrowly:</b> Gemini Flash reads <b>diagram regions only</b>, in batch mode, with student identity removed.</li>
+<li><b>Paid infrastructure is limited to storage and a small server:</b> object storage for scans, one Postgres database (which also serves as the job queue), and CPU workers.</li>
+<li><b>Every stage is a separate worker</b> that reads one job and writes one JSON record. Any stage can be replaced, scaled or moved without touching the others.</li>
+</ul></div>
+<p class="note">Design assumptions (change them in the <a href="#cost">cost calculator</a>): exams arrive in bursts, not continuously; handwritten answers are mostly English text; diagrams are a minority of regions; images stay within the institution except diagram crops.</p>
+</section>
+
+<section id="arch">
+<h2>Architecture</h2>
+<p class="note">Colour by what it costs: grey = storage, blue = always-on CPU, green = GPU only while jobs are waiting, orange = paid per call, purple = people.</p>
+<div class="diagram"><pre class="mermaid">
+flowchart LR
+  subgraph IN["Capture"]
+    A1["Scanner or phone upload<br/>booklet PDF or page photos"]
+  end
+  subgraph ST["Storage: pay per GB"]
+    B1[("Object storage<br/>original scans, write-once")]
+    B2[("Postgres<br/>pages, regions, readings,<br/>flags, marks, audit log")]
+    B3[["Job queue<br/>Postgres table, one row per job"]]
+  end
+  subgraph CPU["CPU workers: small, always on"]
+    C1["1. Capture check<br/>blur, exposure, skew,<br/>page count, OpenCV"]
+    C2["2. Geometry only<br/>deskew, perspective, crop<br/>no clean-up filters"]
+    C3["6. Flagging<br/>reader disagreement, confidence,<br/>dictionary, loops, blanks"]
+  end
+  subgraph GPU["GPU workers: rented, scale to zero"]
+    D1["3. Layout<br/>text, formula, diagram,<br/>struck, blank regions"]
+    D2["4a. Reader A<br/>PaddleOCR-VL-1.6"]
+    D3["4b. Reader B<br/>GLM-OCR"]
+  end
+  subgraph API["Paid API: diagrams only"]
+    E1["5. Gemini Flash<br/>diagram crops, batch mode,<br/>identity removed"]
+  end
+  subgraph PPL["People"]
+    F1["7. Review screen<br/>image beside each flagged word"]
+    F2["8. Grading<br/>answer key used only here,<br/>teacher signs off"]
+  end
+  A1 --> B1
+  B1 --> B3
+  B3 --> C1
+  C1 -->|blurry or page missing| A1
+  C1 --> C2
+  C2 --> D1
+  D1 -->|text and formula crops| D2
+  D1 -->|text and formula crops| D3
+  D1 -->|diagram crops| E1
+  D2 --> C3
+  D3 --> C3
+  E1 --> F1
+  C3 --> F1
+  F1 --> F2
+  F2 --> B2
+  classDef st fill:#e9edf3,stroke:#8a96a8,color:#1c2230;
+  classDef cpu fill:#e3edff,stroke:#2f63d0,color:#1c2230;
+  classDef gpu fill:#e2f5ea,stroke:#1f8a4c,color:#1c2230;
+  classDef api fill:#fff0dc,stroke:#b06a00,color:#1c2230;
+  classDef ppl fill:#f1e8fb,stroke:#7b4bb7,color:#1c2230;
+  class B1,B2,B3 st;
+  class C1,C2,C3 cpu;
+  class D1,D2,D3 gpu;
+  class E1 api;
+  class F1,F2 ppl;
+</pre></div>
+</section>
+
+<section id="flow">
+<h2>What happens to one page</h2>
+<div class="diagram"><pre class="mermaid">
+flowchart TD
+  P["Page arrives"] --> Q{"Sharp, well lit,<br/>complete?"}
+  Q -->|No| R["Ask for a rescan"]
+  Q -->|Yes| G["Straighten and crop<br/>geometry only"]
+  G --> L["Find regions"]
+  L --> T{"Region type?"}
+  T -->|Blank| BL["Mark blank<br/>nothing is generated"]
+  T -->|Struck out| SK["Tag as struck<br/>keep the image, not graded as text"]
+  T -->|Diagram| GD["Gemini Flash<br/>lists parts and labels"]
+  T -->|Text or formula| RD["Reader A and Reader B<br/>same crop, greedy decoding,<br/>token limit, no repeats"]
+  RD --> LP{"Output complete?<br/>no loop, length fits ink"}
+  LP -->|No| RT["Retry once:<br/>split region, longer limit"]
+  RT --> FL
+  LP -->|Yes| AG{"Readers agree<br/>word by word?"}
+  AG -->|No| FL["Flag the word<br/>show both readings"]
+  AG -->|Yes| CF{"Confident and<br/>a known word?"}
+  CF -->|No| FL
+  CF -->|Yes| OK["Accept, verbatim"]
+  FL --> HR["Teacher checks flagged words<br/>against the image"]
+  GD --> HR
+  OK --> GR["Grade against answer key"]
+  HR --> GR
+  BL --> GR
+  SK --> GR
+  GR --> SO["Teacher signs off final marks"]
+</pre></div>
+<p class="note">Nothing in this flow changes what the student wrote. Words are only <i>flagged</i>, never corrected. The answer key enters only at grading, so it cannot bias the reading.</p>
+</section>
+
+<section id="stages">
+<h2>Stages in detail</h2>
+<table>
+<tr><th>#</th><th>Stage</th><th>Runs on</th><th>Tool (licence)</th><th>Why this choice</th><th>Cost lever</th></tr>
+<tr><td>1</td><td>Capture check</td><td>CPU</td><td>OpenCV (Apache-2.0)</td><td>Blurry or rotated captures caused most transcription errors in a real deployment, and blur raises silent rewriting (<a href="https://arxiv.org/pdf/2605.19043">UIUC</a>, <a href="https://arxiv.org/pdf/2609.34781">SceneFaith</a>). Thresholds are set from measured reading error on our own pages, not guessed.</td><td>Rejecting a bad photo early is the cheapest saving: no GPU time is wasted on it.</td></tr>
+<tr><td>2</td><td>Geometry only</td><td>CPU</td><td>OpenCV</td><td>Deskew, perspective and crop invent nothing. Contrast boost, denoise and black-and-white conversion gave no gain or made reading worse, in our tests and in <a href="https://arxiv.org/pdf/2608.22366">a controlled study</a>.</td><td>No GPU clean-up model is needed at all.</td></tr>
+<tr><td>3</td><td>Layout and regions</td><td>GPU (light)</td><td>PP-DocLayout (Apache-2.0) or Kraken (Apache-2.0)</td><td>Reading cropped answer regions raised accuracy from 0.73 to 0.84 and cut tokens by more than half (<a href="https://arxiv.org/pdf/2607.18767">study</a>); crops also reduce rewriting (<a href="https://arxiv.org/pdf/2609.34781">SceneFaith</a>). If layout is unsure, the whole page is read instead.</td><td>Blank and struck regions are never sent to a reader; smaller crops mean fewer tokens.</td></tr>
+<tr><td>4a</td><td>Reader A</td><td>GPU</td><td>PaddleOCR-VL-1.6 (Apache-2.0)</td><td>Fewest text errors and least guessing on handwritten text among small open models (<a href="https://arxiv.org/pdf/2608.22959">WildHandBench</a>: text 41.52, guessing share 52.59). To be confirmed on our own sheets with its official pipeline.</td><td>0.9B parameters: fits a modest GPU.</td></tr>
+<tr><td>4b</td><td>Reader B</td><td>GPU</td><td>GLM-OCR (MIT)</td><td>Best in our own tests (87.6%), best open model on tables (57.38) and lowest overall guessing share (63.28). A second, independent reading is what exposes silent corrections: agreement between readers detected OCR errors at AUC 0.92 (<a href="https://arxiv.org/pdf/2504.11101">Consensus Entropy</a>).</td><td>0.9B parameters; runs on the same GPU as Reader A, one after the other.</td></tr>
+<tr><td>5</td><td>Diagrams</td><td>Paid API</td><td>Gemini Flash</td><td>The Gemini family leads independent handwriting benchmarks (<a href="https://arxiv.org/pdf/2608.22959">WildHandBench</a>, <a href="https://arxiv.org/pdf/2605.26712">METATR</a>). Automatic diagram grading is still weak (about 57% in <a href="https://arxiv.org/pdf/2507.03056">one study</a>), so the output only helps the teacher; it never grades alone.</td><td>Only diagram crops are sent, in batch mode (half price), at the lowest image resolution that works.</td></tr>
+<tr><td>6</td><td>Flagging</td><td>CPU</td><td>Simple code: word alignment, confidence threshold, dictionary (pyspellchecker)</td><td>Confidence catches ordinary misreads (our AUROC 0.81) but not silent corrections (median confidence 0.98), so disagreement between readers is the main signal. Loop and length checks catch runaway outputs (<a href="https://arxiv.org/pdf/2608.22366">study</a>: fixing loops cut error from 199% to 67%).</td><td>No model needed: pure CPU.</td></tr>
+<tr><td>7</td><td>Review screen</td><td>Web page</td><td>Our review view (existing)</td><td>Every real deployment found keeps a human as final authority, and about 17% of items are routed to people (<a href="https://arxiv.org/pdf/2601.00730">study</a>).</td><td>Teachers look only at flagged words, not whole pages.</td></tr>
+<tr><td>8</td><td>Grading</td><td>CPU / people</td><td>Rubric and answer key</td><td>The answer key is kept out of reading: showing it to the reader raised false positives from 5 to 80 (<a href="https://arxiv.org/pdf/2606.11477">study</a>).</td><td>Auto-suggested marks; teacher signs off.</td></tr>
+</table>
+<h3>Infrastructure choices</h3>
+<table>
+<tr><th>Need</th><th>Choice</th><th>Why</th></tr>
+<tr><td>Store original scans</td><td>Provider object storage, write-once (versioning or object lock)</td><td>Cheapest per GB; originals are the record of truth and never modified. Derived crops expire automatically after a set period.</td></tr>
+<tr><td>Database and job queue</td><td>One Postgres instance; jobs are rows claimed with <code>SELECT … FOR UPDATE SKIP LOCKED</code></td><td>One service instead of two. Enough for exam-batch volumes; a dedicated queue can be swapped in later through the same interface.</td></tr>
+<tr><td>GPU</td><td>One rented 24 GB GPU, started when the queue has jobs and stopped when empty</td><td>Exams arrive in bursts, so a GPU billed by the hour is cheaper than one kept running. 24 GB also leaves room to test a larger model or fine-tune later.</td></tr>
+<tr><td>CPU workers and web app</td><td>One small virtual machine (or containers)</td><td>Capture checks, flagging and the review screen are light.</td></tr>
+</table>
+<p class="note">Licence note: check every component before deployment. Some popular infrastructure projects have changed to copyleft or source-available licences, which matters for a networked service.</p>
+</section>
+
+<section id="compute">
+<h2>Where compute and money are saved</h2>
+<ol>
+<li><b>CPU before GPU:</b> bad photos are rejected and pages straightened on cheap CPU workers, so GPU time is spent only on usable pages.</li>
+<li><b>GPU only while needed:</b> the GPU worker starts when jobs are queued and shuts down when the queue is empty, so nothing is paid between exam batches.</li>
+<li><b>Read regions, not whole pages:</b> crops are smaller (fewer tokens), blank boxes are skipped, and struck-out text is not read.</li>
+<li><b>Small models:</b> both readers are 0.9B parameters and share one GPU.</li>
+<li><b>Bounded generation:</b> greedy decoding, a token limit per region and blocked repetition stop runaway outputs that waste GPU time and produce garbage.</li>
+<li><b>One paid API call type:</b> only diagram crops go to Gemini, in batch mode, with student identity removed.</li>
+<li><b>No duplicate work:</b> every file is identified by its content hash, so a re-uploaded page is not processed twice.</li>
+<li><b>Storage lifecycle:</b> originals are kept per policy; intermediate crops and model outputs older than the review period are deleted automatically.</li>
+<li><b>Economy option:</b> Reader B could run only on a sample of pages plus low-confidence regions, halving GPU time. This is <i>not</i> recommended: silent corrections are high-confidence, so they would be missed.</li>
+</ol>
+</section>
+
+<section id="cost">
+<h2>Cost calculator (rough)</h2>
+<p class="note">Defaults are assumptions, not quotes. Replace them with your provider's current prices and with speeds measured on the chosen GPU. <span class="a">Assumed</span> values are marked; <span class="m">measured</span> values come from our tests.</p>
+<div class="calc">
+<label>Pages per exam cycle<input id="pages" type="number" value="10000"></label>
+<label>Diagram regions per page (average) <span class="a">assumed</span><input id="dpp" type="number" step="0.05" value="0.3"></label>
+<label>GPU rental, $ per hour <span class="a">assumed, check provider</span><input id="gpuh" type="number" step="0.05" value="0.8"></label>
+<label>Seconds per page per reader on that GPU <span class="a">assumed</span><input id="spp" type="number" step="0.5" value="6"></label>
+<label>Readers per page<input id="readers" type="number" value="2"></label>
+<label>Gemini $ per diagram crop <span class="a">estimated from list prices</span><input id="gem" type="number" step="0.0005" value="0.004"></label>
+<label>MB per page stored<input id="mb" type="number" step="0.1" value="1.5"></label>
+<label>Storage $ per GB-month <span class="a">assumed, check provider</span><input id="gbm" type="number" step="0.005" value="0.023"></label>
+<label>Months kept<input id="months" type="number" value="12"></label>
+<label>Small CPU server, $ per month <span class="a">assumed</span><input id="cpu" type="number" value="30"></label>
+</div>
+<table class="out" id="out"></table>
+<p class="note">For comparison: reading every page with a top cloud model was estimated at about $0.012 per page (Gemini 3.1 Pro list prices, about $0.006 in batch), derived from published prices, not measured. Our own laptop took 5–18 seconds per page with GLM-OCR on a 6 GB GPU <span class="m">measured</span>; a 24 GB GPU should be faster but has not been measured.</p>
+</section>
+
+<section id="coupling">
+<h2>Plug-in contract: how stages stay loosely coupled</h2>
+<p>Each stage reads a job, reads the images it needs from object storage, and writes one JSON record to Postgres. It never calls another stage directly. A stage can be replaced (for example a different reader model), scaled, or moved to another machine as long as it keeps the same record format.</p>
+<pre>{
+  "page_id": "booklet123-p04",
+  "source_sha256": "…",                       // the untouched original in object storage
+  "capture": {"ok": true, "blur": 1101, "skew_deg": 1.2, "pages_expected": 18, "pages_found": 18},
+  "regions": [
+    {"region_id": "r7", "type": "text", "box": [120, 410, 1980, 560], "question": "Q3"},
+    {"region_id": "r8", "type": "diagram", "box": [140, 600, 1100, 1300], "question": "Q3"},
+    {"region_id": "r9", "type": "struck", "box": [130, 1320, 1900, 1400]}
+  ],
+  "readings": [
+    {"region_id": "r7", "reader": "paddleocr-vl-1.6", "text": "…", "word_conf": [0.99, 0.62],
+     "decoding": {"tokens": 212, "loop_detected": false, "truncated": false}},
+    {"region_id": "r7", "reader": "glm-ocr", "text": "…"}
+  ],
+  "flags": [
+    {"region_id": "r7", "word_index": 5, "reason": ["readers_disagree"], "readings": ["frerd", "friend"]}
+  ],
+  "review": {"status": "pending", "reviewer": null},
+  "grading": {"status": "not_started"}
+}</pre>
+<table>
+<tr><th>Swap point</th><th>Today</th><th>Can be replaced by</th></tr>
+<tr><td>Layout</td><td>PP-DocLayout or Kraken</td><td>Any detector that outputs region boxes and types</td></tr>
+<tr><td>Readers</td><td>PaddleOCR-VL-1.6 + GLM-OCR</td><td>A fine-tuned model, or a larger open model on a bigger GPU</td></tr>
+<tr><td>Diagram reader</td><td>Gemini Flash</td><td>An open vision model, if diagrams must stay on-premises</td></tr>
+<tr><td>Queue</td><td>Postgres table</td><td>A dedicated message queue, if volume grows</td></tr>
+<tr><td>Storage</td><td>Provider object storage</td><td>Any S3-compatible store</td></tr>
+</table>
+</section>
+
+<section id="limits">
+<h2>Measured vs assumed</h2>
+<table>
+<tr><th>Claim</th><th>Status</th></tr>
+<tr><td>GLM-OCR reads whole handwritten pages at 87.6% (93.2% typical page)</td><td class="m">Measured, 20 public pages (GNHK)</td></tr>
+<tr><td>Image clean-up gives no gain; black-and-white is worse</td><td class="m">Measured, and matches published study</td></tr>
+<tr><td>About half of student misspellings are silently corrected; confidence misses them</td><td class="m">Measured, and matches published studies</td></tr>
+<tr><td>PaddleOCR-VL-1.6 is the better text reader</td><td class="a">Published benchmark only; our own test used an older version with an incomplete setup</td></tr>
+<tr><td>Two readers plus flagging catch silent corrections</td><td class="a">Supported by research on reader agreement; not yet measured on our pages</td></tr>
+<tr><td>Automatic layout and region cutting works on our booklets</td><td class="a">Not yet tested (our first simple line cutter failed)</td></tr>
+<tr><td>GPU speed and all prices in the calculator</td><td class="a">Assumptions to replace with real quotes and measurements</td></tr>
+</table>
+</section>
+</main>
+<script>
+try{mermaid.initialize({startOnLoad:true,theme:'default',flowchart:{htmlLabels:true,curve:'basis'},securityLevel:'loose'})}catch(e){}
+document.getElementById('theme').onclick=()=>{const r=document.documentElement;const cur=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.dataset.theme=cur==='dark'?'light':'dark'};
+const ids=['pages','dpp','gpuh','spp','readers','gem','mb','gbm','months','cpu'];
+function v(id){return parseFloat(document.getElementById(id).value)||0}
+function money(x){return '$'+(x<10?x.toFixed(2):Math.round(x).toLocaleString())}
+function calc(){
+  const pages=v('pages'),gpuHours=pages*v('spp')*v('readers')/3600,gpu=gpuHours*v('gpuh'),
+        gem=pages*v('dpp')*v('gem'),gb=pages*v('mb')/1024,store=gb*v('gbm')*v('months'),cpu=v('cpu'),
+        total=gpu+gem+store+cpu;
+  document.getElementById('out').innerHTML=
+   `<tr><td>GPU time (both readers)</td><td>${gpuHours.toFixed(1)} hours</td><td>${money(gpu)}</td></tr>`+
+   `<tr><td>Gemini, diagram crops only</td><td>${Math.round(pages*v('dpp')).toLocaleString()} crops</td><td>${money(gem)}</td></tr>`+
+   `<tr><td>Storage of originals</td><td>${gb.toFixed(1)} GB for ${v('months')} months</td><td>${money(store)}</td></tr>`+
+   `<tr><td>Small CPU server</td><td>one month</td><td>${money(cpu)}</td></tr>`+
+   `<tr><th>Total for this cycle</th><th>${pages?(money(total/pages*1000)+' per 1,000 pages'):''}</th><th>${money(total)}</th></tr>`;
+}
+ids.forEach(i=>document.getElementById(i).addEventListener('input',calc));calc();
+</script>
+</body>
+</html>

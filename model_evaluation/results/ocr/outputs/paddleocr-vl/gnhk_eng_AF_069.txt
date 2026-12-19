@@ -1,0 +1,5 @@
+Revision The table below shows selected fields and data types in Micro-Soft access. Use it to answer the feg questions.
+Field Data types
+fullname Text
+MetricNo Number
+B0B

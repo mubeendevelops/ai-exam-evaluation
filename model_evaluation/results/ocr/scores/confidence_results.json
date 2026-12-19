@@ -1,0 +1,30 @@
+{
+ "words": 1059,
+ "wrong": 161,
+ "silent": 23,
+ "auroc_wrong": 0.8116587585939768,
+ "median_conf_right": 0.9993,
+ "median_conf_wrong": 0.8477,
+ "median_conf_silent": 0.9809,
+ "auroc_silent_vs_right": 0.7365401375036313,
+ "review": {
+  "5": {
+   "words_to_review": 52,
+   "wrong_caught": 32,
+   "silent_caught": 2,
+   "precision": 0.6153846153846154
+  },
+  "10": {
+   "words_to_review": 105,
+   "wrong_caught": 53,
+   "silent_caught": 4,
+   "precision": 0.5047619047619047
+  },
+  "20": {
+   "words_to_review": 211,
+   "wrong_caught": 89,
+   "silent_caught": 6,
+   "precision": 0.4218009478672986
+  }
+ }
+}

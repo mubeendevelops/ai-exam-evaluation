@@ -1,0 +1,15 @@
+Revision
+The table below shows selected fields and data types in micro-soft access. Use it to answer the following questions.
+
+| Field | Data types |
+| :--- | :--- |
+| fullname | Text |
+| matricNo | Number |
+| BOB | Date and time |
+| Fees | Number |
+| Address | Text |
+
+1) What is the appropriate data type for the fields?
+2) If MS-Access is running, describe the procedure to:
+3) create a table with fields above
+4) Set the primary key as nat no

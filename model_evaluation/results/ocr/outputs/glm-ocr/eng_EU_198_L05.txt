@@ -1,0 +1,2 @@
+. sowing for y - Putting algebra in equations
+L> y = x + 1

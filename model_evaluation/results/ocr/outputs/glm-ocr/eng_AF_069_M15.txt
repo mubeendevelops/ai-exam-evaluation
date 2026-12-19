@@ -1,0 +1,1 @@
+Set the primary key as nat no

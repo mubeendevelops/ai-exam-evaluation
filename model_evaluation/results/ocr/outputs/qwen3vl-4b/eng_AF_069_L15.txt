@@ -1,0 +1,2 @@
+create a table with fields and
+Set the primary key as nat no

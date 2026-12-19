@@ -1,0 +1,14 @@
+N:\tarnDEV\model_evaluation\.venv\Lib\site-packages\transformers\configuration_utils.py:723: FutureWarning: `rope_scaling` is deprecated and will be removed in a future version. Set `rope_parameters` instead, with `rope_type` and `rope_theta` included.
+  warnings.warn(
+N:\tarnDEV\model_evaluation\.venv\Lib\site-packages\transformers\modeling_rope_utils.py:1164: FutureWarning: `rope_config_validation` is deprecated and has been removed. Its functionality has been moved to RotaryEmbeddingConfigMixin.validate_rope method. PreTrainedConfig inherits this class, so please call self.validate_rope() instead. Also, make sure to use the new rope_parameters syntax. You can call self.standardize_rope_params() in the meantime.
+  warnings.warn(
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section'}
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section'}
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/620 [00:00<?, ?it/s]Loading weights:   2%|▏         | 15/620 [00:00<00:04, 149.97it/s]Loading weights:   5%|▍         | 30/620 [00:00<00:04, 140.70it/s]Loading weights:   8%|▊         | 51/620 [00:00<00:03, 160.92it/s]Loading weights:  11%|█         | 68/620 [00:00<00:05, 97.72it/s] Loading weights:  14%|█▍        | 86/620 [00:00<00:04, 116.79it/s]Loading weights:  19%|█▊        | 116/620 [00:00<00:03, 162.00it/s]Loading weights:  25%|██▍       | 154/620 [00:00<00:02, 214.56it/s]Loading weights:  29%|██▉       | 179/620 [00:01<00:03, 128.12it/s]Loading weights:  32%|███▏      | 198/620 [00:01<00:03, 109.79it/s]Loading weights:  35%|███▍      | 215/620 [00:01<00:03, 118.03it/s]Loading weights:  37%|███▋      | 231/620 [00:01<00:03, 116.96it/s]Loading weights: 100%|██████████| 620/620 [00:01<00:00, 326.17it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] `PaddleOCRVLProcessor` defines `image_processor_class = 'AutoImageProcessor'`, which is deprecated. Register the correct mapping in `AutoImageProcessor` instead.
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section'}
+[transformers] Unrecognized keys in `rope_parameters` for 'rope_type'='default': {'mrope_section'}
+[transformers] Please pass `return_numpy=True`, returning a PIL.Image.Image is deprecated.
+[transformers] The remote code model you are currently using seems to expect `cache_position`. This arg has been removed from the Transformers library, and will stop being created in `generate` even for remote code models in a future release. Please open a PR on the remote code hub repo to remove any usage of `cache_position`.

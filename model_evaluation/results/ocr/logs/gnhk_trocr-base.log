@@ -1,0 +1,37 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+N:\tarnDEV\model_evaluation\.venv\Lib\site-packages\huggingface_hub\file_download.py:149: UserWarning: `huggingface_hub` cache-system uses symlinks by default to efficiently store duplicated files but your machine does not support them in N:\tarnDEV\model_evaluation\.cache\hub\models--microsoft--trocr-base-handwritten. Caching files will still work but in a degraded version that might require more space on your disk. This warning can be disabled by setting the `HF_HUB_DISABLE_SYMLINKS_WARNING` environment variable. For more details, see https://huggingface.co/docs/huggingface_hub/how-to-cache#limitations.
+To support symlinks on Windows, you either need to activate Developer Mode or to run Python as an administrator. In order to activate developer mode, see this article: https://docs.microsoft.com/en-us/windows/apps/get-started/enable-your-device-for-development
+  warnings.warn(message)
+N:\tarnDEV\model_evaluation\.venv\Lib\site-packages\huggingface_hub\file_download.py:149: UserWarning: `huggingface_hub` cache-system uses symlinks by default to efficiently store duplicated files but your machine does not support them in N:\tarnDEV\model_evaluation\.cache\hub. Caching files will still work but in a degraded version that might require more space on your disk. This warning can be disabled by setting the `HF_HUB_DISABLE_SYMLINKS_WARNING` environment variable. For more details, see https://huggingface.co/docs/huggingface_hub/how-to-cache#limitations.
+To support symlinks on Windows, you either need to activate Developer Mode or to run Python as an administrator. In order to activate developer mode, see this article: https://docs.microsoft.com/en-us/windows/apps/get-started/enable-your-device-for-development
+  warnings.warn(message)
+Loading weights:   0%|          | 0/478 [00:00<?, ?it/s]Loading weights:   6%|▌         | 29/478 [00:00<00:01, 279.32it/s]Loading weights:  12%|█▏        | 57/478 [00:00<00:03, 113.68it/s]Loading weights:  16%|█▌        | 75/478 [00:00<00:03, 123.60it/s]Loading weights:  19%|█▉        | 91/478 [00:00<00:02, 131.31it/s]Loading weights:  23%|██▎       | 109/478 [00:00<00:02, 143.25it/s]Loading weights:  26%|██▋       | 126/478 [00:00<00:02, 133.47it/s]Loading weights:  30%|██▉       | 143/478 [00:01<00:02, 135.34it/s]Loading weights:  35%|███▍      | 166/478 [00:01<00:01, 159.61it/s]Loading weights:  38%|███▊      | 184/478 [00:01<00:02, 142.99it/s]Loading weights:  42%|████▏     | 200/478 [00:01<00:01, 141.85it/s]Loading weights: 100%|██████████| 478/478 [00:01<00:00, 329.98it/s]
+[transformers] [1mVisionEncoderDecoderModel LOAD REPORT[0m from: microsoft/trocr-base-handwritten
+Key                         | Status  | 
+----------------------------+---------+-
+encoder.pooler.dense.bias   | MISSING | 
+encoder.pooler.dense.weight | MISSING | 
+
+Notes:
+- MISSING:	those params were newly initialized because missing from the checkpoint. Consider training on your downstream task.
+[trocr-base] gnhk_eng_AF_004: 0.1s, 1317 MB, 3 chars 
+[trocr-base] gnhk_eng_AF_036: 0.2s, 1317 MB, 7 chars 
+[trocr-base] gnhk_eng_AF_069: 0.1s, 1317 MB, 19 chars 
+[trocr-base] gnhk_eng_AF_113: 0.1s, 1317 MB, 3 chars 
+[trocr-base] gnhk_eng_AS_018: 0.2s, 1317 MB, 15 chars 
+[trocr-base] gnhk_eng_AS_041: 0.4s, 1317 MB, 102 chars 
+[trocr-base] gnhk_eng_AS_071: 0.2s, 1317 MB, 35 chars 
+[trocr-base] gnhk_eng_EU_013: 0.4s, 1317 MB, 47 chars 
+[trocr-base] gnhk_eng_EU_040: 0.6s, 1317 MB, 134 chars 
+[trocr-base] gnhk_eng_EU_069: 0.1s, 1317 MB, 8 chars 
+[trocr-base] gnhk_eng_EU_117: 0.3s, 1317 MB, 94 chars 
+[trocr-base] gnhk_eng_EU_138: 0.2s, 1317 MB, 23 chars 
+[trocr-base] gnhk_eng_EU_167: 0.1s, 1317 MB, 5 chars 
+[trocr-base] gnhk_eng_EU_198: 0.1s, 1317 MB, 7 chars 
+[trocr-base] gnhk_eng_EU_241: 0.1s, 1317 MB, 4 chars 
+[trocr-base] gnhk_eng_EU_283: 0.8s, 1317 MB, 149 chars 
+[trocr-base] gnhk_eng_EU_308: 0.3s, 1317 MB, 57 chars 
+[trocr-base] gnhk_eng_NA_012: 0.7s, 1317 MB, 196 chars 
+[trocr-base] gnhk_eng_NA_035: 0.1s, 1317 MB, 3 chars 
+[trocr-base] gnhk_eng_NA_066: 0.1s, 1317 MB, 3 chars 
+wrote results/eval_trocr-base__manifest_gnhk.csv

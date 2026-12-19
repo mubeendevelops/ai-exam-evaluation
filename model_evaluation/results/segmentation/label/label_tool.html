@@ -9,7 +9,7 @@ aside{padding:12px;overflow:auto;background:#f4f4f4;border-right:1px solid #ccc}
 .b span{position:absolute;left:0;top:-17px;font-size:12px;color:#fff;padding:0 4px;white-space:nowrap;pointer-events:none}
 .b.sel{box-shadow:0 0 0 2px #000}.b i{position:absolute;right:-6px;bottom:-6px;width:12px;height:12px;background:#000;cursor:nwse-resize;display:none}.b.sel i{display:block}
 button,select,input{font:inherit;margin:2px 0}#cls{display:grid;grid-template-columns:1fr 1fr;gap:3px}.c{text-align:left;border:1px solid #999;padding:3px 6px;background:#fff}
-.on{outline:3px solid #000}.d{color:#666;font-size:13px}.row{margin:8px 0}.row>b{display:block}#q,#exam{width:80px}.warn{color:#a00;font-weight:600}h4{margin:12px 0 2px}li{margin:3px 0}
+.on{outline:3px solid #000}.d{color:#666;font-size:13px}.row{margin:8px 0}.row>b{display:block}#q,#exam{width:80px}#qq{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:4px 0}#qq button{margin:0;padding:2px 0;background:#fff;border:1px solid #999}.warn{color:#a00;font-weight:600}h4{margin:12px 0 2px}li{margin:3px 0}
 </style></head><body>
 <aside>
 <b id="title"></b><div id="info" class="d"></div>
@@ -17,7 +17,7 @@ button,select,input{font:inherit;margin:2px 0}#cls{display:grid;grid-template-co
 <div class="row"><a id="pv" target="_blank">page before</a> | <a id="nx" target="_blank">page after</a></div>
 <div class="row"><b>Exam on this page</b><input id="exam" placeholder="CIE1"> <span class="d">CIE1, CIE2, A1... or unknown</span></div>
 <hr><b>1. What is it?</b><div id="cls"></div>
-<div class="row"><b>2. Whose answer?</b><input id="q" placeholder="4b"> <span id="qs"></span><br><span class="d">4, 4b, 4b-ii, ?b (part b, question unknown), cont (continues an unknown answer)</span></div>
+<div class="row"><b>2. Whose answer?</b><input id="q" placeholder="4b"> <span id="qs"></span><div id="qq"></div><span class="d">4, 4b, 4b-ii, ?b (part b, question unknown), cont (continues an unknown answer)</span></div>
 <div class="row"><b>3. State</b> <span id="st"></span></div>
 <div class="row"><b>4. Which attempt?</b> <span id="at"></span><br><span class="d">2 = the same question answered a second time</span></div>
 <hr><div class="row"><label><input type="checkbox" id="done"> This page is finished</label><br><label><input type="checkbox" id="skip"> Unusable page</label></div>
@@ -51,7 +51,7 @@ function issue(b){if(OWN(b.c)&&!(b.s==='rough'&&!b.q)&&!QOK.test(b.q||''))return
 function draw(){W.querySelectorAll('.b').forEach(e=>e.remove());const s=W.clientWidth/P().w;rec().boxes.forEach((b,i)=>{const e=document.createElement('div');e.className='b '+b.s+(i===sel?' sel':'');e.dataset.i=i;
  Object.assign(e.style,{left:b.box[0]*s+'px',top:b.box[1]*s+'px',width:(b.box[2]-b.box[0])*s+'px',height:(b.box[3]-b.box[1])*s+'px',borderColor:C[b.c][1]});
  const t=document.createElement('span');t.style.background=C[b.c][1];t.textContent=tag(b);e.append(t,document.createElement('i'));W.append(e)});
- const b=B();$('cls').querySelectorAll('.c').forEach((e,i)=>e.classList.toggle('on',i===(b?b.c:cur)));[...$('st').children].forEach(e=>e.classList.toggle('on',!!b&&e.textContent===b.s));[...$('at').children].forEach(e=>e.classList.toggle('on',!!b&&+e.textContent===b.a));
+ const b=B();$('cls').querySelectorAll('.c').forEach((e,i)=>e.classList.toggle('on',i===(b?b.c:cur)));[...$('st').children].forEach(e=>e.classList.toggle('on',!!b&&e.textContent===b.s));[...$('at').children].forEach(e=>e.classList.toggle('on',!!b&&+e.textContent===b.a));[...$('qq').children].forEach(e=>e.classList.toggle('on',!!b&&e.textContent===b.q));
  if(document.activeElement!==$('q'))$('q').value=b?b.q||'':'';$('qs').textContent=b?(issue(b)||(OWN(b.c)?'ok':'not needed')):'';if(!drag)leftover()}
 function cells(){const s=atob(P().ink),w=Math.ceil(P().w/G),out=[];for(let i=0;i<s.length*8;i++)if(s.charCodeAt(i>>3)>>(7-(i&7))&1)out.push([i%w,Math.floor(i/w)]);return out}
 function leftover(){const cv=$('ink'),w=Math.ceil(P().w/G),h=Math.ceil(P().h/G);cv.width=w;cv.height=h;const x=cv.getContext('2d');const all=cells();
@@ -59,9 +59,11 @@ function leftover(){const cv=$('ink'),w=Math.ceil(P().w/G),h=Math.ceil(P().h/G);
  x.fillStyle='rgba(255,130,0,.45)';if($('si').checked)miss.forEach(([a,b])=>x.fillRect(a,b,1,1));$('left').textContent=all.length?`${(100*miss.length/all.length).toFixed(1)}% of the detected writing is outside every box. Faint writing may not be detected.`:'';return miss.length/Math.max(all.length,1)}
 function open(i){k=Math.max(0,Math.min(DATA.length-1,i));sel=-1;undo=[];$('msg').textContent='';$('title').textContent=P().page;const m=P().page.match(/(B\d+_p)(\d+)/),n=d=>'../pages/'+m[1]+String(+m[2]+d).padStart(2,'0')+'.png';$('pv').href=n(-1);$('nx').href=n(1);
  if(!rec().exam&&k&&DATA[k-1].page.slice(0,4)===P().page.slice(0,4)&&mem[DATA[k-1].page]?.exam)rec().exam=mem[DATA[k-1].page].exam;
+ if(!rec().exam)rec().exam='unknown';
  $('exam').value=rec().exam||'';$('im').onload=draw;$('im').src=P().img;$('jump').value=k;$('done').checked=rec().done;$('skip').checked=rec().skip;status();draw();document.querySelector('main').scrollTop=0}
 C.forEach(([n,c],i)=>{const b=document.createElement('button');b.className='c';b.textContent=(i<10?(i+1)%10:'CH'[i-10])+'  '+n;b.style.borderLeft='10px solid '+c;b.onclick=()=>setc(i);$('cls').append(b)});
 ST.forEach(s=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>set('s',s);$('st').append(b)});[1,2,3].forEach(a=>{const b=document.createElement('button');b.textContent=a;b.onclick=()=>set('a',a);$('at').append(b)});
+['1','1a','1b','2','2a','2b','3','3a','3b','4','4a','4b'].forEach(q=>{const b=document.createElement('button');b.textContent=q;b.onclick=()=>{if(!B())return;snap();B().q=q;last.q=q;changed()};$('qq').append(b)});
 function changed(){rec().done=false;$('done').checked=false;store();draw()}
 function set(f,v){if(!B())return;snap();B()[f]=v;if(f==='a')last.a=v;changed()}
 function setc(i){cur=i;if(B()){snap();B().c=i;changed()}else draw()}
@@ -88,7 +90,7 @@ $('done').onchange=e=>{$('msg').textContent='';if(e.target.checked){const n=rec(
  if(m){e.target.checked=false;draw();$('msg').textContent=m;return}const l=leftover();if(l>.02)$('msg').textContent=`Finished, but ${(100*l).toFixed(1)}% of the writing is outside every box. Check the orange parts.`}rec().done=e.target.checked;store()};
 $('skip').onchange=e=>{rec().skip=e.target.checked;store()};
 $('export').onclick=()=>{const o={version:2,classes:C.map(c=>c[0]),states:ST,saved:new Date().toISOString(),pages:DATA.filter(p=>mem[p.page]&&(mem[p.page].done||mem[p.page].skip||mem[p.page].boxes.length)).map(p=>({page:p.page,split:p.split,w:p.w,h:p.h,...mem[p.page]}))};
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='labels.json';a.click();$('msg').textContent=o.pages.length+' finished or unusable pages saved. Pages not ticked as finished are not in the file.'};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='labels.json';a.click();$('msg').textContent=o.pages.length+' pages saved, finished or not.'};
 $('load').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(o.version!==2)throw 0;o.pages.forEach(p=>mem[p.page]={boxes:p.boxes,done:p.done,skip:p.skip,drafted:p.drafted,exam:p.exam||''});store();open(k);$('msg').textContent=o.pages.length+' pages loaded.'}catch(x){$('msg').textContent='That file could not be read, or is from the older tool.'}};
 open(0);
 </script></body></html>

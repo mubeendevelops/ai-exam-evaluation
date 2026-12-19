@@ -1,0 +1,17 @@
+model,page_id,seconds,vram_mb,chars,degenerate,failed,cer,wer,ins_rate,digit_cer
+qwen3vl-4b,Sample1,3.61,3101,145,False,,0.0,0.0,0.0,0.0
+qwen3vl-4b,Sample2,3.2,3051,146,False,,0.0,0.0,0.0,0.0
+qwen3vl-4b,Sample3,3.91,3051,101,False,,0.0,0.0,0.0,0.0
+qwen3vl-4b,samle4,4.5,3054,93,False,,0.125,0.8636,0.0,0.0
+qwen3vl-4b,Sample5,3.37,3054,121,False,,0.0,0.0,0.0,0.0
+qwen3vl-4b,Sample6,3.8,3051,129,False,,0.0,0.0,0.0,0.0
+qwen3vl-4b,Sample7,20.47,3309,876,False,,0.0011,0.0073,0.0,
+qwen3vl-4b,booklet1_p02,14.36,3705,671,False,,,,,
+qwen3vl-4b,booklet2_p02,11.5,3700,423,False,,,,,
+qwen3vl-4b,booklet3_p02,13.48,3700,646,False,,,,,
+qwen3vl-4b,booklet4_p02,15.42,3705,730,False,,,,,
+qwen3vl-4b,booklet5_p02,14.65,3700,1044,False,,,,,
+qwen3vl-4b,booklet6_p02,16.75,3692,886,False,,,,,
+qwen3vl-4b,booklet7_p02,14.63,3285,894,False,,,,,
+qwen3vl-4b,booklet8_p02,16.75,3298,1039,False,,,,,
+qwen3vl-4b,booklet9_p02,16.36,3701,1050,False,,,,,

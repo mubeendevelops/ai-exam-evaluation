@@ -1,0 +1,22 @@
+Loading weights:   0%|          | 0/510 [00:00<?, ?it/s]Loading weights:   0%|          | 1/510 [00:00<01:52,  4.53it/s]Loading weights:   1%|          | 5/510 [00:00<00:40, 12.53it/s]Loading weights:   3%|▎         | 15/510 [00:00<00:13, 35.37it/s]Loading weights:   4%|▍         | 21/510 [00:00<00:13, 35.50it/s]Loading weights:   6%|▌         | 31/510 [00:00<00:09, 50.38it/s]Loading weights:   8%|▊         | 40/510 [00:00<00:09, 51.62it/s]Loading weights:   9%|▉         | 47/510 [00:01<00:08, 52.84it/s]Loading weights:  10%|█         | 53/510 [00:01<00:08, 53.43it/s]Loading weights:  12%|█▏        | 59/510 [00:01<00:09, 47.82it/s]Loading weights:  14%|█▎        | 69/510 [00:01<00:07, 59.85it/s]Loading weights:  16%|█▋        | 83/510 [00:01<00:05, 78.08it/s]Loading weights:  18%|█▊        | 94/510 [00:01<00:04, 86.21it/s]Loading weights:  20%|██        | 104/510 [00:01<00:06, 62.40it/s]Loading weights:  22%|██▏       | 112/510 [00:02<00:08, 46.84it/s]Loading weights:  23%|██▎       | 119/510 [00:02<00:09, 39.94it/s]Loading weights:  26%|██▌       | 131/510 [00:02<00:08, 45.60it/s]Loading weights:  27%|██▋       | 139/510 [00:02<00:08, 43.12it/s]Loading weights:  29%|██▉       | 150/510 [00:03<00:08, 43.39it/s]Loading weights:  31%|███▏      | 160/510 [00:03<00:06, 52.45it/s]Loading weights:  36%|███▌      | 182/510 [00:03<00:04, 81.08it/s]Loading weights:  40%|████      | 205/510 [00:03<00:02, 108.87it/s]Loading weights:  45%|████▍     | 227/510 [00:03<00:02, 132.46it/s]Loading weights:  51%|█████     | 258/510 [00:03<00:01, 174.74it/s]Loading weights:  56%|█████▋    | 288/510 [00:03<00:01, 201.79it/s]Loading weights:  62%|██████▏   | 314/510 [00:03<00:00, 215.44it/s]Loading weights:  66%|██████▋   | 338/510 [00:04<00:00, 218.25it/s]Loading weights:  71%|███████   | 362/510 [00:04<00:00, 216.18it/s]Loading weights:  76%|███████▋  | 390/510 [00:04<00:00, 224.97it/s]Loading weights:  82%|████████▏ | 416/510 [00:04<00:00, 227.35it/s]Loading weights:  86%|████████▋ | 441/510 [00:04<00:00, 232.93it/s]Loading weights:  91%|█████████ | 465/510 [00:04<00:00, 218.13it/s]Loading weights:  97%|█████████▋| 494/510 [00:04<00:00, 228.30it/s]Loading weights: 100%|██████████| 510/510 [00:04<00:00, 106.00it/s]
+[glm-ocr] gnhk_eng_AF_004: 4.1s, 2708 MB, 306 chars 
+[glm-ocr] gnhk_eng_AF_036: 5.9s, 2708 MB, 238 chars 
+[glm-ocr] gnhk_eng_AF_069: 4.5s, 2570 MB, 446 chars 
+[glm-ocr] gnhk_eng_AF_113: 3.9s, 2711 MB, 117 chars 
+[glm-ocr] gnhk_eng_AS_018: 5.5s, 2696 MB, 345 chars 
+[glm-ocr] gnhk_eng_AS_041: 8.8s, 2696 MB, 910 chars 
+[glm-ocr] gnhk_eng_AS_071: 5.5s, 2696 MB, 329 chars 
+[glm-ocr] gnhk_eng_EU_013: 4.9s, 2696 MB, 296 chars 
+[glm-ocr] gnhk_eng_EU_040: 3.2s, 2696 MB, 115 chars 
+[glm-ocr] gnhk_eng_EU_069: 4.5s, 2696 MB, 259 chars 
+[glm-ocr] gnhk_eng_EU_117: 6.6s, 2696 MB, 742 chars 
+[glm-ocr] gnhk_eng_EU_138: 5.3s, 2696 MB, 487 chars 
+[glm-ocr] gnhk_eng_EU_167: 4.6s, 2696 MB, 334 chars 
+[glm-ocr] gnhk_eng_EU_198: 5.0s, 2696 MB, 215 chars 
+[glm-ocr] gnhk_eng_EU_241: 3.0s, 2696 MB, 100 chars 
+[glm-ocr] gnhk_eng_EU_283: 2.0s, 2398 MB, 102 chars 
+[glm-ocr] gnhk_eng_EU_308: 2.2s, 2579 MB, 67 chars 
+[glm-ocr] gnhk_eng_NA_012: 4.2s, 2696 MB, 267 chars 
+[glm-ocr] gnhk_eng_NA_035: 2.2s, 2398 MB, 260 chars 
+[glm-ocr] gnhk_eng_NA_066: 1.9s, 2475 MB, 146 chars 
+wrote results/eval_glm-ocr__manifest_gnhk.csv

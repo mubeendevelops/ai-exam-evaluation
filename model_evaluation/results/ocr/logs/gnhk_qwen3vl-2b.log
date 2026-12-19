@@ -1,0 +1,22 @@
+Loading weights:   0%|          | 0/625 [00:00<?, ?it/s]Loading weights:   1%|▏         | 8/625 [00:00<00:09, 66.41it/s]Loading weights:   3%|▎         | 20/625 [00:00<00:07, 85.49it/s]Loading weights:   5%|▍         | 29/625 [00:00<00:09, 60.11it/s]Loading weights:   6%|▌         | 36/625 [00:00<00:11, 53.06it/s]Loading weights:   7%|▋         | 42/625 [00:00<00:11, 52.87it/s]Loading weights:   9%|▉         | 55/625 [00:00<00:09, 62.74it/s]Loading weights:  10%|█         | 65/625 [00:01<00:08, 67.70it/s]Loading weights:  12%|█▏        | 75/625 [00:01<00:07, 70.03it/s]Loading weights:  14%|█▍        | 87/625 [00:01<00:06, 77.10it/s]Loading weights:  16%|█▌        | 97/625 [00:01<00:06, 77.68it/s]Loading weights:  17%|█▋        | 105/625 [00:01<00:07, 71.93it/s]Loading weights:  19%|█▉        | 120/625 [00:01<00:06, 78.62it/s]Loading weights:  21%|██        | 131/625 [00:01<00:06, 71.69it/s]Loading weights:  23%|██▎       | 142/625 [00:02<00:07, 65.51it/s]Loading weights:  25%|██▍       | 154/625 [00:02<00:07, 67.15it/s]Loading weights:  26%|██▌       | 161/625 [00:02<00:08, 57.08it/s]Loading weights:  28%|██▊       | 176/625 [00:02<00:07, 62.34it/s]Loading weights:  30%|██▉       | 185/625 [00:02<00:06, 63.74it/s]Loading weights:  31%|███       | 192/625 [00:02<00:06, 61.97it/s]Loading weights:  32%|███▏      | 199/625 [00:03<00:11, 37.15it/s]Loading weights:  33%|███▎      | 208/625 [00:03<00:12, 32.40it/s]Loading weights:  35%|███▍      | 216/625 [00:03<00:11, 37.03it/s]Loading weights:  35%|███▌      | 221/625 [00:04<00:11, 35.18it/s]Loading weights:  36%|███▌      | 226/625 [00:04<00:13, 29.55it/s]Loading weights:  39%|███▊      | 242/625 [00:04<00:11, 34.39it/s]Loading weights:  40%|████      | 251/625 [00:04<00:11, 33.27it/s]Loading weights:  42%|████▏     | 262/625 [00:05<00:10, 33.58it/s]Loading weights:  44%|████▎     | 273/625 [00:05<00:08, 41.19it/s]Loading weights:  45%|████▍     | 279/625 [00:05<00:08, 43.04it/s]Loading weights:  46%|████▌     | 286/625 [00:05<00:07, 42.46it/s]Loading weights:  47%|████▋     | 295/625 [00:05<00:07, 44.32it/s]Loading weights:  53%|█████▎    | 330/625 [00:05<00:02, 99.51it/s]Loading weights:  56%|█████▌    | 347/625 [00:06<00:02, 109.66it/s]Loading weights:  60%|██████    | 378/625 [00:06<00:01, 149.54it/s]Loading weights:  66%|██████▌   | 414/625 [00:06<00:01, 179.09it/s]Loading weights:  73%|███████▎  | 456/625 [00:06<00:00, 228.84it/s]Loading weights:  79%|███████▊  | 491/625 [00:06<00:00, 253.94it/s]Loading weights:  83%|████████▎ | 519/625 [00:06<00:00, 252.86it/s]Loading weights:  87%|████████▋ | 546/625 [00:06<00:00, 248.80it/s]Loading weights:  92%|█████████▏| 572/625 [00:06<00:00, 247.55it/s]Loading weights:  96%|█████████▌| 598/625 [00:07<00:00, 187.21it/s]Loading weights:  99%|█████████▉| 620/625 [00:07<00:00, 147.69it/s]Loading weights: 100%|██████████| 625/625 [00:07<00:00, 84.50it/s] 
+[qwen3vl-2b] gnhk_eng_AF_004: 4.6s, 4643 MB, 283 chars 
+[qwen3vl-2b] gnhk_eng_AF_036: 7.7s, 4643 MB, 232 chars 
+[qwen3vl-2b] gnhk_eng_AF_069: 6.4s, 4503 MB, 402 chars 
+[qwen3vl-2b] gnhk_eng_AF_113: 3.2s, 4638 MB, 117 chars 
+[qwen3vl-2b] gnhk_eng_AS_018: 5.6s, 4634 MB, 351 chars 
+[qwen3vl-2b] gnhk_eng_AS_041: 58.6s, 4639 MB, 2182 chars 
+[qwen3vl-2b] gnhk_eng_AS_071: 5.6s, 4634 MB, 325 chars 
+[qwen3vl-2b] gnhk_eng_EU_013: 4.7s, 4634 MB, 295 chars 
+[qwen3vl-2b] gnhk_eng_EU_040: 2.4s, 4634 MB, 114 chars 
+[qwen3vl-2b] gnhk_eng_EU_069: 5.1s, 4634 MB, 240 chars 
+[qwen3vl-2b] gnhk_eng_EU_117: 58.8s, 4639 MB, 4955 chars 
+[qwen3vl-2b] gnhk_eng_EU_138: 7.7s, 4634 MB, 506 chars 
+[qwen3vl-2b] gnhk_eng_EU_167: 5.5s, 4634 MB, 340 chars 
+[qwen3vl-2b] gnhk_eng_EU_198: 5.4s, 4634 MB, 209 chars 
+[qwen3vl-2b] gnhk_eng_EU_241: 2.2s, 4634 MB, 77 chars 
+[qwen3vl-2b] gnhk_eng_EU_283: 1.9s, 4341 MB, 104 chars 
+[qwen3vl-2b] gnhk_eng_EU_308: 1.7s, 4523 MB, 68 chars 
+[qwen3vl-2b] gnhk_eng_NA_012: 66.1s, 4639 MB, 3757 chars 
+[qwen3vl-2b] gnhk_eng_NA_035: 17.4s, 4343 MB, 236 chars 
+[qwen3vl-2b] gnhk_eng_NA_066: 13.2s, 4416 MB, 146 chars 
+wrote results/eval_qwen3vl-2b__manifest_gnhk.csv

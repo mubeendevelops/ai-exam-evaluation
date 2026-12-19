@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Handwritten answer sheets: evidence map</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#1c2230;--mute:#5a6475;--line:#cfd6e2;--acc:#2f63d0;
+  --for:#1f8a4c;--against:#c43c3c;--ours:#8a5a00;--neutral:#4a5a78;--chip:#eef2f8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13161c;--card:#1d222b;--ink:#e6e9ef;--mute:#9aa4b5;--line:#343b48;--acc:#7ea2ff;--for:#4fc07f;--against:#ff7b7b;--ours:#e0b25a;--neutral:#9db0d6;--chip:#262c37}}
+:root[data-theme="dark"]{--bg:#13161c;--card:#1d222b;--ink:#e6e9ef;--mute:#9aa4b5;--line:#343b48;--acc:#7ea2ff;--for:#4fc07f;--against:#ff7b7b;--ours:#e0b25a;--neutral:#9db0d6;--chip:#262c37}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:10px 16px}
+header h1{font-size:18px;margin:0 0 4px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,input{font:inherit;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:6px;padding:4px 10px}
+button{cursor:pointer}input{min-width:220px;background:var(--card)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--mute);margin-top:6px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+main{padding:18px 16px 60px;overflow-x:auto}
+.tree{min-width:max-content}
+ul.kids{list-style:none;margin:0;padding-left:34px;position:relative}
+ul.kids>li{position:relative;padding:6px 0 6px 0}
+ul.kids>li::before{content:"";position:absolute;left:-20px;top:0;bottom:0;border-left:2px solid var(--line)}
+ul.kids>li:last-child::before{bottom:calc(100% - 26px)}
+ul.kids>li::after{content:"";position:absolute;left:-20px;top:26px;width:20px;border-top:2px solid var(--line)}
+.node{display:inline-block;max-width:640px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--neutral);border-radius:8px;padding:8px 12px;vertical-align:top}
+.node.root{border-left-color:var(--acc);max-width:720px}
+.node.for{border-left-color:var(--for)}.node.against{border-left-color:var(--against)}.node.ours{border-left-color:var(--ours)}
+.head{display:flex;gap:8px;align-items:baseline;cursor:pointer;user-select:none}
+.tog{font-size:12px;color:var(--mute);width:14px;flex:none}
+.title{font-weight:650}
+.root .title{font-size:17px}
+.body{margin-top:4px;color:var(--ink)}
+.body p{margin:4px 0}
+.cites{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 8px;font-size:13px}
+.cites a{color:var(--acc);text-decoration:none;border-bottom:1px dotted var(--acc)}
+.tag{font-size:11px;padding:0 6px;border-radius:10px;background:var(--chip);color:var(--mute);white-space:nowrap}
+.hidden{display:none}
+.hit>.node{outline:3px solid #f2c94c}
+.foot{max-width:900px;color:var(--mute);font-size:13px;margin-top:24px}
+table{border-collapse:collapse;margin:6px 0;font-size:13.5px}td,th{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}th{background:var(--chip)}
+@media (max-width:640px){.node{max-width:84vw}ul.kids{padding-left:24px}input{min-width:0;flex:1}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Reading handwritten answer sheets: the evidence map</h1>
+  <div class="bar">
+    <button id="exp">Expand all</button><button id="col">Collapse to branches</button>
+    <input id="q" type="search" placeholder="Search the map (e.g. confidence, Gemini, strike)">
+    <button id="theme" title="Switch light / dark">Theme</button>
+  </div>
+  <div class="legend">
+    <span><span class="dot" style="background:var(--for)"></span>supports the recommendation</span>
+    <span><span class="dot" style="background:var(--against)"></span>evidence against / risk</span>
+    <span><span class="dot" style="background:var(--ours)"></span>our own measurement</span>
+    <span><span class="dot" style="background:var(--neutral)"></span>context</span>
+    <span>Reading depth of each source: <span class="tag">full text</span> <span class="tag">abstract only</span> <span class="tag">snippet only</span> <span class="tag">vendor-reported</span></span>
+  </div>
+</header>
+<main><div class="tree" id="tree"></div>
+<div class="foot">Each finding links straight to the paper's PDF and its abstract page. Sources marked "abstract only" or "snippet only" were not read in full and should be checked before being quoted. "Our own measurement" means our tests on 20 public handwritten pages (GNHK) on a 6 GB GPU. Full written report: <code>reports/Handwritten exam OCR approach evidence.md</code>. Main results page: <a href="index.html">index.html</a>.</div>
+</main>
+<script>
+// ---- citation helpers ----
+const ax=(id,label,depth)=>({label:label||("arXiv "+id),pdf:"https://arxiv.org/pdf/"+id,abs:"https://arxiv.org/abs/"+id,depth:depth||"full text"});
+const url=(label,u,depth)=>({label,pdf:u,depth:depth||"full text"});
+const acl=(id,label)=>({label,pdf:"https://aclanthology.org/"+id+".pdf",abs:"https://aclanthology.org/"+id+"/",depth:"full text"});
+
+const MAP={t:"Decision: how should we read handwritten answer sheets so that nothing is lost and nothing is altered?",k:"root",
+b:"<p><b>Verdict: Option 2.</b> Optimise the pipeline around the reader and keep the original scan as the only source of truth. Do not redraw or re-render the handwriting (Option 1) for anything that is graded.</p>",
+c:[
+{t:"1. Recommendation and target pipeline",k:"for",b:"<p>Adopt Option 2. From Option 1 keep only geometric fixes (perspective, deskew, mild dewarp, rotation): they move pixels but invent nothing. Reject generative canonicalisation, style transfer and diffusion restoration for graded or archived output.</p>",
+ c:[
+  {t:"Pipeline, step by step",k:"for",b:"<p>1) Capture gate: blur, exposure, page count, blank answers. 2) Geometry-only preprocessing. 3) Region and question-anchor detection; line cutting from the printed rule lines, with fallback to whole-region reading. 4) Verbatim primary reader: GLM-OCR locally, greedy decoding, generous token budget, repetition blocking. 5) Prior-light second reader on the same crops. 6) Flags from low confidence, reader disagreement and grade sensitivity, shown beside the image crop. 7) Struck text tagged <code>[struck]</code>, not removed. 8) Spelling judged in a separate stage, never auto-corrected. 9) Original images stored unchanged as the record.</p>"},
+  {t:"Why: the root cause of alteration is the language prior, not the pixels",k:"for",b:"<p>A VLM rewrites because it prefers fluent text. A cleaner, more canonical image strengthens that preference instead of correcting it. This explains three of our results at once: the strict prompt failed, silently corrected words carried 0.98 confidence, and the larger Qwen model was not safer.</p>",cites:[ax("2607.21617","FaithC4: Do VLMs Read or Rewrite?"),ax("2608.22959","WildHandBench")]},
+  {t:"New target metric: accuracy AND silent-correction rate",k:"for",b:"<p>Character accuracy alone hides alterations. Every candidate should report CER together with the share of deliberate misspellings it changed. Claiming that silent correction is below 1% needs about 300 deliberately misspelled words with zero misses; claiming below 0.1% needs about 2,995 test instances.</p>",cites:[ax("2611.02775","Lonkar: certifying low error rates")]},
+ ]},
+{t:"2. Option 1: canonicalise handwriting first",k:"against",b:"<p>Turn every handwriting into a clean, standard form, then read it. The evidence for gains is thin, old or self-reported; the evidence of invented content is direct and quantified.</p>",
+ c:[
+  {t:"Four families of method",b:"<p>Two families only move existing pixels: geometric normalisation (slant, slope, size) and discriminative enhancement or binarisation (DE-GAN, DocEnTr, DocDiff, NAF-DPM). Two families draw new strokes: learned normalisers and handwriting-to-print translators, and styled handwriting generators and diffusion restorers. Turning one student's hand into a standard hand needs a family that draws new strokes.</p>",cites:[url("Barreiro-Garrido et al. 2024 (learned normaliser)","https://pmc.ncbi.nlm.nih.gov/articles/PMC11207351"),ax("1910.05425","HW2MP-GAN","abstract only")]},
+  {t:"Claimed gains are small, old or self-reported",k:"against",
+   c:[
+    {t:"Pix2Pix normaliser: CER 5.7% vs 8.8% on IAM",b:"<p>Compared only against heuristic normalisation, with no un-normalised baseline and no variance; the authors call it preliminary. Accuracy drops when text size differs from training.</p>",cites:[url("Barreiro-Garrido et al. 2024","https://pmc.ncbi.nlm.nih.gov/articles/PMC11207351")]},
+    {t:"Handwriting-to-print GAN: +1.3% word accuracy",b:"<p>A small gain. A snippet suggests its best recogniser read the original and generated images together, which makes it a complement rather than a replacement.</p>",cites:[ax("1910.05425","HW2MP-GAN","abstract only")]},
+    {t:"Enhancement models report big CER drops, on synthetic or printed data",b:"<p>DE-GAN 0.37 to 0.01; DocDiff 4.4% vs 13.7%. These come from synthetically degraded, mostly printed documents and have not been independently replicated.</p>",cites:[ax("2010.08764","DE-GAN","snippet only"),ax("2305.03892","DocDiff","snippet only")]},
+    {t:"Geometric normalisation: about 1.5 CER points",b:"<p>About the same as data augmentation alone (1.7 points) with deep HTR. It invents nothing, so it belongs inside Option 2.</p>",cites:[ax("2112.13328","Normalisation study","snippet only")]},
+    {t:"Preprocessing for small fine-tuned VLMs: mixed",b:"<p>A model- and dataset-dependent effect, clearly harmful in several pairings.</p>",cites:[ax("2610.11818","Basu Bir et al.","snippet only")]},
+    {t:"No study tests a modern VLM before and after canonicalisation",k:"against",b:"<p>This is the key missing proof for Option 1.</p>"},
+   ]},
+  {t:"Fidelity loss is measured and large",k:"against",
+   c:[
+    {t:"76.71% of diffusion-restored text crops were hallucinated",k:"against",b:"<p>208,058 of 271,226 crops restored by PASD were labelled hallucinated. On TGSR's Real-Text benchmark every generic diffusion restorer had lower OCR precision than the unrestored input (68.84): StableSR 58.10, SUPIR 44.94, TeReDiff 53.24. Restoration recovers more text, but more of it is wrong.</p>",cites:[ax("2610.14281","TGSR")]},
+    {t:"Named failure: text-image hallucination",b:"<p>Plausible-looking but incorrect characters.</p>",cites:[ax("2506.09993","TAIR / TeReDiff","abstract only")]},
+    {t:"Guided restoration draws the wrong character clearly",k:"against",b:"<p>When the guiding OCR misreads a blurred character, the restorer renders the wrong character sharply. Generic diffusion upscaling was less legible to OCR than plain bicubic upsampling (34.6–35.6% vs 40.6%).</p>",cites:[ax("2505.23119","TextSR","snippet only")]},
+    {t:"Handwriting generators misspell their own output",k:"against",b:"<p>A recogniser trained on each generator's output scores 8.59% (DiffBrush) to 54.75% (DiffusionPen) CER on real IAM lines. DiffusionPen has the second-best FID but the worst content score, so image-quality metrics cannot detect content errors.</p>",cites:[ax("2508.03256","DiffBrush"),ax("2607.06949","SpiS-GAN: severe spelling errors in One-DM","snippet only"),ax("2409.06065","DiffusionPen self-report (conflicts)","snippet only")]},
+   ]},
+  {t:"New inventions (2025–2026) and why they don't solve it",k:"against",b:"<p>UniT, TextSR, TeReDiff and TGSR reduce hallucination by feeding an OCR reading back into the generator. The canonical image then shows that recogniser's guess, so reading it again is circular. DocRevive deliberately writes new text into documents, the opposite of what grading needs. No paper measures whether misspellings, strike-throughs or digits survive.</p>",cites:[ax("2512.08922","UniT","snippet only"),ax("2610.14281","TGSR"),ax("2604.10077","DocRevive","abstract only")]},
+ ]},
+{t:"3. Option 2: optimise the pipeline around the reader",k:"for",b:"<p>Every measured gain for VLM readers came from geometry, cropping or decoding, never from cleaning up the image.</p>",
+ c:[
+  {t:"Photometric clean-up hurts VLMs (matches our test)",k:"for",b:"<p>Qwen2.5-VL-7B on handwritten lines: raw CER 70.4%, binarised 72.8%, CLAHE 71.3%, denoised 72.4%, full pipeline 72.3%. Only sharpening helped (67.2%). Preprocessing helped only when the model had seen it in training (NAKBA LoRA with CLAHE: 0.12 to 0.10).</p>",cites:[ax("2608.22366","Farazi et al.: When do VLMs help manuscript OCR?"),acl("2026.nakbanlp-1.43","NAKBA 1.43"),acl("2026.nakbanlp-1.42","NAKBA 1.42")]},
+  {t:"Decoding settings matter more than any image fix",k:"for",b:"<p>Raising the generation budget from 512 to 2,048 tokens cut CER from 36.3% to 3.8%. About 28% of outputs on student essays were repetition loops; <code>no_repeat_ngram_size=4</code> fixed 51 of 56 and cut corpus CER from 199% to 66.6%. One model with a median CER of 1.72% had a mean of 11.17% because of rare catastrophic failures.</p>",cites:[ax("2608.22366","Farazi et al."),ax("2609.12705","ExpertHTR (looping)"),ax("2607.24077","When Low CER Is Not Enough")]},
+  {t:"Capture gate: feasible, benefit unmeasured",b:"<p>Document quality can be scored automatically. Blurry or rotated captures caused most transcription errors at UIUC, and blur raised GPT-5.2's rewrite rate from 29.6% to 60.7%, so a capture gate protects faithfulness as well as accuracy.</p>",cites:[url("SmartDoc-QA","https://hal.archives-ouvertes.fr/hal-01319900","snippet only"),ax("2509.17012","DocIQ","abstract only"),ax("2511.11410","Q-Doc","snippet only"),ax("2605.19043","UIUC grading study"),ax("2609.34781","SceneFaith")]},
+  {t:"Dewarping helps, but measured on printed pages only",b:"<p>On DocUNet, CER fell from 0.595 to 0.366–0.384 (DvD, DocGeoNet, UVDoc). Shadow-removal papers report image metrics only, with no OCR figures.</p>",cites:[ax("2505.21975","DvD"),ax("2302.02887","UVDoc","snippet only"),ax("2308.14221","FSENet shadow removal","snippet only")]},
+  {t:"Segmentation: biggest gain, most fragile",k:"for",b:"<p>Cropping answer regions raised 8 open VLMs from 0.728 to 0.840 and cut tokens from about 1,549 to 694. Crop-only input cut rewriting to 2.2–7.6%, against 8–59% with context. Paragraph-level reading can match line-level (VAN 4.54% vs 4.97%). Decoupled pipelines compound layout errors, so fall back to whole-region reading when cutting is uncertain.</p>",cites:[ax("2607.18767","McGinness: bounding boxes for grading"),ax("2609.34781","SceneFaith"),ax("2012.03868","VAN","snippet only"),ax("2608.12898","TeleOCR","abstract only")],
+   c:[
+    {t:"Our result: accurate lines 87.6% → 92.9%; automatic cutter 57.6%",k:"ours",b:"<p>Accurate cuts removed about 43% of GLM-OCR's character errors. Our first automatic cutter failed. Replacing it is the largest local opportunity.</p>"},
+    {t:"Tools and licences",b:"<p>PP-DocLayout runs at 13.4 ms per page on a T4. Kraken (Apache-2.0) has trainable line detection. ARU-Net improved line detection on cBAD. DocLayout-YOLO is AGPL-3.0, which is a concern for a networked service.</p>",cites:[ax("2503.17213","PP-DocLayout","abstract only"),url("Kraken (GitHub)","https://github.com/mittagessen/kraken"),ax("1802.03345","ARU-Net","snippet only"),url("DocLayout-YOLO (GitHub)","https://github.com/opendatalab/DocLayout-YOLO")]},
+   ]},
+  {t:"Strike-through: detect and tag, don't restore",k:"for",b:"<p>Paired image-to-image models remove strikes at F1 0.81 against 0.68 for CycleGAN, with datasets on Zenodo. CRNNs can tag struck words without losing accuracy. HANS labels strikes and erasures in answer regions, and a noise-aware model lifted F1 from 0.724 (Qwen3-VL) to 0.810. Emit <code>[struck]</code>, keep the crop for audit, and let grading policy decide.</p>",cites:[ax("2201.09633","Heil et al.: strikethrough removal"),url("IAM Strikethrough dataset","https://doi.org/10.5281/zenodo.4767095"),url("RMIT CRNN struck-out study","https://research-repository.rmit.edu.au/articles/conference_contribution/A_deep_learning_approach_to_handwritten_text_recognition_in_the_presence_of_struck-out_text/27590553","snippet only"),ax("2610.12363","HANS answer-sheet dataset")]},
+ ]},
+{t:"4. Faithfulness: silent correction",k:"against",b:"<p>This is the main open risk. Our results all match the published findings.</p>",
+ c:[
+  {t:"Our result: about half of misspellings silently corrected",k:"ours",b:"<p>GLM-OCR changed 24 of 50 unusual words into normal words. A strict prompt did not stop it. Word confidence flagged wrong words (AUROC 0.81), but silently corrected words carried a median confidence of 0.98.</p>"},
+  {t:"Published rates: 42–66% over-correction",k:"against",b:"<p>On 2,244 handwritten maths solutions with deliberate errors, 42.1% (Llama-3.2 11B) to 66.2% (Qwen2.5-VL 32B) of transcriptions over-corrected at least one rubric item. Larger models over-corrected more.</p>",cites:[ax("2604.22774","When VLMs 'Fix' Students (FERMAT / PINK)"),acl("2026.emnlp-main.476","EMNLP 2026 version")]},
+  {t:"Rewrite rate on scrambled words, by model",b:"<p>olmOCR-2 58.6%, Qwen3-VL-4B 31.3%, DeepSeek-OCR-2 13.5%, PaddleOCR-VL-1.5 7.9%, Gemini-2.5-Flash 1.65%; Gemini-3-Flash, docTR and Tesseract 0.00%. Classic OCR does not rewrite.</p>",cites:[ax("2607.21617","FaithC4")]},
+  {t:"Prior-driven errors: GLM-OCR has the lowest share (63%)",k:"for",b:"<p>63–91% of handwriting-OCR errors are prior-driven, against 49% for humans. GLM-OCR is lowest of 18 models, which supports keeping it as the local primary reader.</p>",cites:[ax("2608.22959","WildHandBench")]},
+  {t:"Low CER ≠ faithful",k:"against",b:"<p>Fine-tuned Qwen beat TrOCR on CER (0.60% vs 1.05%) but silently modernised spellings; TrOCR kept them. DeepSeek-OCR's precision falls from about 90% to 20% on meaningless text, while PaddleOCR-v5 loses only 4.9 points. Student-writing benchmarks report models that correct the writer's mistakes.</p>",cites:[ax("2602.14524","Historical OCR: TrOCR vs Qwen"),ax("2601.03714","Visual Merit or Linguistic Crutch? (DeepSeek-OCR)"),ax("2608.18586","OmniHandwritingOCR","abstract only")]},
+  {t:"Prompts help only a little; 'thinking' makes it worse",k:"against",b:"<p>'Transcribe exactly' cut rewriting by about 30–50% but raised clean-text WER (0.29% to 0.66%). On FERMAT, over-correction fell only from 51% to 47%. Thinking variants rewrote 17–18 points more. Dictionary correction raised CER (0.12 to 0.14). One deployed system reports under 2% with an explicit no-correction instruction, on calculus.</p>",cites:[ax("2607.21617","FaithC4"),ax("2604.22774","FERMAT"),ax("2609.34781","SceneFaith"),acl("2026.nakbanlp-1.43","NAKBA 1.43"),ax("2603.00895","UC Irvine deployment")]},
+  {t:"Why confidence can't catch rewrites",b:"<p>The model notices the odd spelling (2.14× more attention) but outputs the fluent word. A rewrite is a high-probability token, so 0.98 confidence is expected. Commercial OCR confidence is well calibrated (ECE 1.1–3.6) and open engines are not (10.3–22.6). No paper had measured VLM confidence on over-corrected handwriting, so our measurement is new evidence.</p>",cites:[ax("2607.21617","FaithC4 probing"),ax("2409.04117","Hemmer et al.: confidence-aware OCR error detection")]},
+  {t:"What does catch them: independent readers",k:"for",b:"<p>Agreement across several VLMs detects OCR errors at AUC 0.92, against 0.77 for a VLM judge, and routing 7.3% of inputs to a stronger model improved results. Hidden-state probes beat token probability (0.750 vs 0.669). Trained uncertainty tags reach F1 0.685. ROVER word voting did worse than the best single model.</p>",cites:[ax("2504.11101","Consensus Entropy"),url("Consensus Entropy (CVPR 2026 PDF)","https://openaccess.thecvf.com/content/CVPR2026/papers/Zhang_Consensus_Entropy_Harnessing_Multi-VLM_Agreement_for_Self-Verifying_and_Self-Improving_OCR_CVPR_2026_paper.pdf"),ax("2511.19806","Hidden-state probes"),url("GRPO uncertainty tags (ICLR 2026)","https://openreview.net/pdf/6c52ffb6bb3adce3693d5581b4ec096d81eadef8.pdf","abstract only")],
+   c:[{t:"Proposed design (not yet validated): VLM plus a character-level reader",k:"for",b:"<p>Run a prior-light reader (TrOCR or CTC) on the same line crops. Where the VLM's word is a dictionary correction of the second reader's string, flag it as a probable over-correction. Measure recall on the silently corrected words we already found.</p>"}]},
+ ]},
+{t:"5. Models, licences and cost",b:"<p>Independent handwriting benchmarks agree with each other and disagree with vendors' print scores.</p>",
+ c:[
+  {t:"Cloud models lead every independent handwriting benchmark",b:"<p>WildHandBench overall: Gemini 3.1 Pro 71.85, Gemini 3.5 Flash 68.25, Kimi-K3 67.81, Qwen3.5-Plus 65.55, Qwen3-VL-235B 62.19, Claude Opus 4.8 57.70, PaddleOCR-VL-1.6 54.21, GLM-OCR 54.06; humans 77.09. METATR handwritten CER: Gemini 3 Pro 28.5%, Claude Opus 4.5 31.2%, Qwen3-VL-8B 54.9%, GPT-5.1 59.5%, olmOCR-2 95.3%.</p>",cites:[ax("2608.22959","WildHandBench"),ax("2605.26712","METATR")]},
+  {t:"Vendor scores are mostly on printed text",k:"against",b:"<p>GLM-OCR self-reports 94.6 on OmniDocBench (mostly printed) and 87.0 on an unreleased in-house handwriting set. Choose models on WildHandBench, METATR's handwritten pages, OmniHandwritingOCR and our own tests.</p>",cites:[ax("2603.10910","GLM-OCR technical report","vendor-reported")]},
+  {t:"Our ranking fits the literature",k:"ours",b:"<p>GLM-OCR 87.6% > Qwen3-VL-4B 81.4% > 2B 74.0%. On JaWildText the 2B, 4B and 8B differ by only 0.03, so our 7-point gap is larger than published. TrOCR's 2.89% on IAM is on single lines, which explains about 10% on our full pages. No published GNHK results exist for modern VLMs.</p>",cites:[ax("2603.27942","JaWildText"),ax("2109.10282","TrOCR")]},
+  {t:"Comparison table",b:"<table><tr><th>Model</th><th>Handwriting</th><th>Rewriting</th><th>Licence</th><th>Hardware / cost</th></tr><tr><td>Gemini 3.1 Pro / 3.x Flash</td><td>WildHand 71.85 / 68.25</td><td>0.00% (3-Flash)</td><td>Closed API</td><td>$2 / $12 per M tokens</td></tr><tr><td>Claude Opus 4.5–4.8</td><td>METATR CER 31.2</td><td>prior-driven 74.6%</td><td>Closed API</td><td>$5 / $25 per M tokens</td></tr><tr><td>GLM-OCR 0.9B</td><td>WildHand 54.06; ours 87.6%</td><td>lowest prior-driven 63%</td><td>MIT</td><td>fits 6 GB</td></tr><tr><td>PaddleOCR-VL 0.9B</td><td>WildHand 54.21</td><td>7.9%</td><td>Apache-2.0</td><td>did not finish pages on 6 GB</td></tr><tr><td>Qwen3-VL 2B/4B/8B</td><td>METATR 54.9 (8B)</td><td>31.3% (4B)</td><td>Apache-2.0</td><td>8B ≈ 18 GiB bf16</td></tr><tr><td>olmOCR-2</td><td>METATR 95.3</td><td>58.6%</td><td>Apache-2.0</td><td>17.5 GiB</td></tr><tr><td>Chandra 2</td><td>none published</td><td>–</td><td>OpenRAIL-M, free under $2M revenue</td><td>1.44 pages/s on H100 (vendor)</td></tr><tr><td>TrOCR</td><td>IAM lines 2.89</td><td>keeps spellings</td><td>open</td><td>line model only</td></tr></table>",cites:[url("Qwen3-VL-8B model card","https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct"),url("GLM-OCR model card","https://huggingface.co/zai-org/GLM-OCR"),url("PaddleOCR-VL model card","https://huggingface.co/PaddlePaddle/PaddleOCR-VL"),url("Chandra 2 model card","https://huggingface.co/datalab-to/chandra-ocr-2"),url("olmOCR-2 model card","https://huggingface.co/allenai/olmOCR-2-7B-1025")]},
+  {t:"Cost per page: small next to the cost of human correction",b:"<p>Estimated from list prices (our calculation, not published): about $0.012 per page on Gemini 3.1 Pro ($0.006 in batch) and $0.03–0.044 on Claude Opus, so 10,000 pages cost about $120 and $300–440. Self-hosted GLM-OCR is well under $0.001 per page on a rented GPU. olmOCR's $176 per million pages is for printed PDFs. Gemini 3.6/3.8 Flash prices double on 1 January 2027.</p>",cites:[url("Gemini API pricing","https://aistudio.google.com/docs/pricing"),url("Claude pricing","https://platform.claude.com/docs/en/about-claude/pricing"),url("Claude vision token rules","https://platform.claude.com/docs/en/build-with-claude/vision"),ax("2502.18443","olmOCR")]},
+  {t:"The real trade-off is privacy and governance, not money",k:"against",b:"<p>One deployment reads student identifiers with separate, university-approved local OCR and never sends them to the model provider. It also found that results drift when closed models are updated.</p>",cites:[ax("2606.11477","Grabowski: automated exam grading")]},
+ ]},
+{t:"6. Fine-tuning and data",k:"for",b:"<p>Fine-tuning gives far larger gains than prompts or preprocessing, and it is the main lever that could change the model's habit of correcting.</p>",
+ c:[
+  {t:"In-domain fine-tune: CER 20.2% → 8.6%",k:"for",b:"<p>Qwen3-VL-4B, about 16k handwritten lines, one H100. The inference backend alone moved CER by 1.9 points, prompt wording by only 0.26. LoRA r=16 on a 2B model ran on a single 16 GB T4 and reached CER 0.10.</p>",cites:[acl("2026.nakbanlp-1.42","NAKBA 1.42"),acl("2026.nakbanlp-1.43","NAKBA 1.43")]},
+  {t:"4-bit risk",k:"against",b:"<p>A 4-bit QLoRA model collapsed to CER 3.45, against 0.091 at 8-bit, and a narrow synthetic set gave an unusable model. No paper tests fine-tuning on a 6 GB GPU; a rented 16–24 GB GPU is the evidenced minimum.</p>",cites:[ax("2506.02295","Qari-OCR")]},
+  {t:"Little data goes a long way",k:"for",b:"<p>16 lines give 10–25% relative CER reduction, 256 lines 40–50%. Labelling the least-confident lines first halves the effort.</p>",cites:[ax("2302.06308","Kohút & Hradiš 2023"),ax("2503.19546","Kohút & Hradiš 2025")]},
+  {t:"Synthetic handwriting: pretraining only",b:"<p>It helps as pretraining but can't replace real lines. Below about 130 real lines, matching the target style matters most. Training only on synthetic data dropped Qwen2.5-VL-3B to 23.9% on real handwriting.</p>",cites:[ax("2508.09936","Quo Vadis handwriting generation"),ax("2507.06761","Manchu synthetic-only study")]},
+  {t:"Key untested idea: fine-tune on labels that keep the student's errors",k:"for",b:"<p>Generic OCR fine-tunes still rewrite (olmOCR-2 58.6%). But just 300 literal-transcription pairs lifted Qwen3-VL-4B exact match from 67.9% to 82.4%. MIRAGE trained on character-spaced targets to reduce reliance on meaning. Nobody has published whether error-preserving labels reduce over-correction, so this is our experiment to run.</p>",cites:[ax("2609.34781","SceneFaith pilot"),ax("2410.09729","MIRAGE"),ax("2607.21617","FaithC4")]},
+  {t:"Indian context",b:"<p>Hindi and Kannada word data exists, and isolated words exceed 90%, but full-page Hindi gets only 17–34% of words right. No public Indian English student-handwriting dataset exists, so we must label our own.</p>",cites:[ax("2502.06172","PLATTER")]},
+ ]},
+{t:"7. Real exam-grading systems",b:"<p>High accuracy appears only on narrow formats, and every deployment keeps a human as the final authority.</p>",
+ c:[
+  {t:"Single-letter answer tables: 98.38%",k:"for",b:"<p>Gemini 3.1 Flash-Lite, 3,141 answer positions, 61 exams. Still, 3 exams were graded worse, and student self-review caught all 3.</p>",cites:[ax("2606.11477","Grabowski")]},
+  {t:"Free-form answers: transcription is the bottleneck",k:"against",b:"<p>UIUC: 95% overall but 88–93% under exam conditions, with 87% of the best model's errors from transcription; human grades always take precedence. UC Irvine: 12.4% of transcripts were problematic. Indonesia: OCR exact match 65.3% on English answers, and rural sheets did worse. Handwritten graphs reached only about 57%.</p>",cites:[ax("2605.19043","UIUC"),ax("2603.00895","UC Irvine"),ax("2506.04822","Indonesian classrooms"),ax("2507.03056","Handwritten graph grading")]},
+  {t:"Six proven design lessons",k:"for",b:"<p>1) Transcribe each answer region separately. 2) Check completeness: page counts and blank-answer detection, because blank boxes can make a model invent a solution. 3) Send disagreements to people (about 17% of items). 4) Keep reference answers out of transcription: hint mode raised false positives from 5 to 80. 5) Report false negatives separately. 6) A human has the final say.</p>",cites:[ax("2601.00730","Perš et al."),ax("2606.11477","Grabowski"),ax("2603.00895","UC Irvine")]},
+  {t:"Regulation: evaluating learning outcomes is high-risk (EU benchmark)",b:"<p>The EU AI Act does not bind an Indian institution, but it is the clearest benchmark. It requires human oversight that guards against over-reliance and can override the output.</p>",cites:[url("EU AI Act Annex III","https://artificialintelligenceact.eu/annex/3/"),url("Article 14","https://artificialintelligenceact.eu/article/14/"),url("Official text (EUR-Lex)","https://eur-lex.europa.eu/eli/reg/2024/1689/oj")]},
+  {t:"India: no peer-reviewed study of AI reading answer booklets",b:"<p>CBSE's 2026 human on-screen marking of about 98 lakh scripts drew complaints about faint handwriting, unclear diagrams and portal glitches (news reports only).</p>",cites:[url("Careers360 report","https://news.careers360.com/cbse-2026-on-screen-marking-osm-portal-onmark-co-in-class-12-risk-errors-tech-glitch-school-teacher-student-exam-manual-paper-scan/amp","snippet only"),url("Daily Pioneer analysis","https://www.dailypioneer.com/analysis/cbses-osm-crisis-building-a-trusted-digital-evaluation-system","snippet only")]},
+ ]},
+{t:"8. Next steps, in priority order",k:"for",
+ c:[
+  {t:"1. Faithfulness test set (300+ deliberate errors)",b:"<p>Real student lines with verbatim labels, plus injected misspellings, digits and strikes. Done when every model reports CER <b>and</b> silent-correction rate.</p>"},
+  {t:"2. Replace the automatic line cutter",b:"<p>A rule-line-aware cutter that falls back to whole-region reading. Done when it is within 1 point of manual cutting (92.9%).</p>"},
+  {t:"3. Add a character-level second reader and flag disagreements",b:"<p>Done when its catch rate on known silent corrections is measured.</p>"},
+  {t:"4. Harden decoding and completeness",b:"<p>Greedy decoding, token budget, n-gram blocking, loop and truncation detection, page and blank checks. Done when no page is left unfinished.</p>"},
+  {t:"5. Benchmark Gemini 3.x on the same pages, with identifiers redacted locally",b:"<p>Done when it has an accuracy, faithfulness and cost-per-page row alongside GLM-OCR.</p>"},
+  {t:"6. Capture gate and geometry-only preprocessing; drop binarisation",b:"<p>A/B-test perspective correction, dewarping and mild sharpening.</p>"},
+  {t:"7. LoRA fine-tune on error-preserving labelled lines (rented 16–24 GB GPU)",b:"<p>Measure CER and silent-correction rate before and after, and validate any 4-bit model.</p>"},
+  {t:"8. Strike-through tagging",b:"<p>A <code>[struck]</code> token plus the saved image crop.</p>"},
+  {t:"9. Review interface with image crops; humans have final authority",b:"<p>Report false negatives and results per subgroup.</p>"},
+  {t:"10. Move evaluation to our own booklets",b:"<p>Report per capture condition and subgroup, since public benchmarks overstate production accuracy.</p>"},
+ ]},
+{t:"9. What is still unproven",k:"against",b:"<p>No study tests a modern VLM reader before and after canonicalisation. No study measures the gain from rejecting and re-capturing bad scans. Dewarping has been measured on printed pages only. The two-reader flag design hasn't been validated. Nobody has published whether fine-tuning on error-preserving labels reduces over-correction. No GNHK or Indian-booklet results exist for modern VLMs. Our own results cover 20 public pages, with line positions taken from the dataset.</p>"},
+]};
+
+// ---- render ----
+const tree=document.getElementById('tree');
+function citeHTML(c){const d=c.depth&&c.depth!=="full text"?` <span class="tag">${c.depth}</span>`:"";
+  return `<span><a href="${c.pdf}" target="_blank" rel="noopener">${c.label}${c.pdf.endsWith('.pdf')||c.pdf.includes('/pdf/')?' (PDF)':''}</a>${c.abs?` · <a href="${c.abs}" target="_blank" rel="noopener">abstract</a>`:""}${d}</span>`}
+function build(n,depth){
+  const li=document.createElement('li');
+  const kids=n.c&&n.c.length;
+  const div=document.createElement('div');div.className='node '+(n.k||'')+(depth===0?' root':'');
+  div.innerHTML=`<div class="head"><span class="tog">${kids?'▾':'•'}</span><span class="title">${n.t}</span></div>`+
+    `<div class="body">${n.b||''}${n.cites?`<div class="cites">${n.cites.map(citeHTML).join('')}</div>`:''}</div>`;
+  li.appendChild(div);
+  if(kids){const ul=document.createElement('ul');ul.className='kids';n.c.forEach(ch=>ul.appendChild(build(ch,depth+1)));li.appendChild(ul);
+    div.querySelector('.head').addEventListener('click',()=>{ul.classList.toggle('hidden');div.querySelector('.tog').textContent=ul.classList.contains('hidden')?'▸':'▾'});}
+  li.dataset.text=(n.t+' '+(n.b||'')+' '+(n.cites||[]).map(c=>c.label).join(' ')).toLowerCase();
+  return li;
+}
+const rootUl=document.createElement('ul');rootUl.className='kids';rootUl.style.paddingLeft='0';
+const rootLi=build(MAP,0);rootLi.style.setProperty('--x','0');rootUl.appendChild(rootLi);tree.appendChild(rootUl);
+rootLi.classList.add('rootli');
+const style=document.createElement('style');style.textContent='.rootli::before,.rootli::after{display:none}';document.head.appendChild(style);
+
+function setAll(open,level){tree.querySelectorAll('ul.kids ul.kids').forEach(ul=>{
+  const d=depthOf(ul);const show=open||d<=level;ul.classList.toggle('hidden',!show);
+  const tog=ul.parentElement.querySelector(':scope>.node .tog');if(tog)tog.textContent=show?'▾':'▸'})}
+function depthOf(el){let d=0;while(el&&el!==tree){if(el.matches&&el.matches('ul.kids'))d++;el=el.parentElement}return d-1}
+document.getElementById('exp').onclick=()=>setAll(true);
+document.getElementById('col').onclick=()=>setAll(false,1);
+setAll(false,1);
+document.getElementById('q').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();
+  tree.querySelectorAll('li').forEach(li=>li.classList.remove('hit'));
+  if(!q){setAll(false,1);return}
+  setAll(true);tree.querySelectorAll('li').forEach(li=>{
+    const own=li.querySelector(':scope>.node').textContent.toLowerCase();if(own.includes(q))li.classList.add('hit')});
+  const first=tree.querySelector('li.hit');if(first)first.scrollIntoView({block:'center',behavior:'smooth'})});
+document.getElementById('theme').onclick=()=>{const r=document.documentElement;
+  const cur=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');r.dataset.theme=cur==='dark'?'light':'dark'};
+</script>
+</body>
+</html>
