@@ -88,21 +88,24 @@ class GLMOCR(Reader):
 
 
 class PaddleOCRVL(Reader):
-    """Element-level recognition with the 0.9B core model (official page parser needs PaddlePaddle)."""
+    """Element-level recognition with the 0.9B core model (official page parser needs PaddlePaddle).
+    Uses the model code built into transformers. The repo's own remote code (trust_remote_code) relies on
+    `cache_position`, which newer transformers no longer passes: it generated about 1 character per second and
+    hit the old 90 s cap, so full pages never finished (2026-12-22)."""
     name = "paddleocr-vl-0.9b"
     repo = "PaddlePaddle/PaddleOCR-VL"
 
     def load(self):
-        from transformers import AutoModelForCausalLM, AutoProcessor
-        self.model = AutoModelForCausalLM.from_pretrained(self.repo, trust_remote_code=True, torch_dtype=torch.bfloat16).to("cuda").eval()
-        self.processor = AutoProcessor.from_pretrained(self.repo, trust_remote_code=True)
+        from transformers import AutoModelForImageTextToText, AutoProcessor
+        self.model = AutoModelForImageTextToText.from_pretrained(self.repo, dtype=torch.bfloat16).to("cuda").eval()
+        self.processor = AutoProcessor.from_pretrained(self.repo)
 
     def _run(self, image):
         msgs = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": "OCR:"}]}]
         inp = self.processor.apply_chat_template(msgs, tokenize=True, add_generation_prompt=True,
                                                  return_dict=True, return_tensors="pt").to("cuda")
         with torch.inference_mode():
-            out = self.model.generate(**inp, max_new_tokens=getattr(self, "max_new", 1500), do_sample=False, max_time=90)
+            out = self.model.generate(**inp, max_new_tokens=getattr(self, "max_new", 1500), do_sample=False)
         return self.processor.batch_decode(out[:, inp["input_ids"].shape[1]:], skip_special_tokens=True)[0]
 
 

@@ -100,3 +100,6 @@ Thumbs.db
 # --- Playwright output ---
 frontend/playwright-report/
 frontend/test-results/
+
+data/
+archive/

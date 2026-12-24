@@ -1,0 +1,23 @@
+Today, I had support with:
+
+\[
+\begin{array}{c|c}
+\text { 1 } & \text { 2 } \\
+\hline
+\text { 1 } & \text { 2 } \\
+\hline
+\text { 2 } & \text { 3 } \\
+\end{array}
+\]
+
+\[
+\begin{array}{c|c}
+\text { Putting } \\
+\hline
+\text { 1 } & \text { 2 } \\
+\hline
+\text { 1 } & \text { 2 } \\
+\hline
+\text { 2 } & \text { 3 } \\
+\end{array}
+\]

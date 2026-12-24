@@ -1,0 +1,2 @@
+model,page_id,seconds,vram_mb,chars,degenerate,failed
+qwen3vl-2b+lines,a1s1_p02,17.31,4191,1153,False,

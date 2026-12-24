@@ -1,0 +1,17 @@
+model,page_id,seconds,vram_mb,chars,degenerate,failed,cer,wer,ins_rate,digit_cer
+glm-ocr,Sample1,1.69,2184,145,False,,0.0,0.0,0.0,0.0
+glm-ocr,Sample2,1.13,2144,146,False,,0.0,0.0,0.0,0.0
+glm-ocr,Sample3,1.52,2143,101,False,,0.0,0.0,0.0,0.0
+glm-ocr,samle4,1.72,2144,106,False,,0.0,0.0,0.0,0.0
+glm-ocr,Sample5,1.32,2146,122,False,,0.0,0.0,0.0,0.0
+glm-ocr,Sample6,1.53,2143,129,False,,0.0,0.0,0.0,0.0
+glm-ocr,Sample7,8.57,2346,877,False,,0.0,0.0,0.0,
+glm-ocr,booklet1_p02,6.77,2696,686,False,,,,,
+glm-ocr,booklet2_p02,5.11,2695,431,False,,,,,
+glm-ocr,booklet3_p02,6.49,2695,643,False,,,,,
+glm-ocr,booklet4_p02,6.76,2696,729,False,,,,,
+glm-ocr,booklet5_p02,6.55,2695,1036,False,,,,,
+glm-ocr,booklet6_p02,7.03,2705,892,False,,,,,
+glm-ocr,booklet7_p02,5.31,2328,902,False,,,,,
+glm-ocr,booklet8_p02,6.37,2345,1033,False,,,,,
+glm-ocr,booklet9_p02,8.0,2709,1058,False,,,,,

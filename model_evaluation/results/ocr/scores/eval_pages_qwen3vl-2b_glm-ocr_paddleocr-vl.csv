@@ -1,0 +1,8 @@
+model,page_id,seconds,vram_mb,chars,degenerate,failed
+qwen3vl-2b,const1_p05,24.0,4634,981,False,
+qwen3vl-2b,a2s1_p04,19.63,4273,914,False,
+qwen3vl-2b,a1s1_p02,21.4,4634,1057,False,
+glm-ocr,const1_p05,14.02,2698,982,False,
+glm-ocr,a2s1_p04,12.61,2329,913,False,
+glm-ocr,a1s1_p02,13.84,2698,1036,False,
+paddleocr-vl,*,,,,,load:ImportError

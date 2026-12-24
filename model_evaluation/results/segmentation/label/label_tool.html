@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Answer sheet labelling</title>
+<style>
+body{margin:0;font:14px system-ui,sans-serif;display:grid;grid-template-columns:330px 1fr;height:100vh;color:#222}
+aside{padding:12px;overflow:auto;background:#f4f4f4;border-right:1px solid #ccc}main{overflow:auto;background:#777}
+#wrap{position:relative;width:920px;margin:10px auto;user-select:none;cursor:crosshair}#wrap img{width:100%;display:block;pointer-events:none}
+#ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+.b{position:absolute;border:2px solid;box-sizing:border-box;cursor:move}.b.struck{border-style:dashed}.b.rough{border-style:dotted}
+.b span{position:absolute;left:0;top:-17px;font-size:12px;color:#fff;padding:0 4px;white-space:nowrap;pointer-events:none}
+.b.sel{box-shadow:0 0 0 2px #000}.b i{position:absolute;right:-6px;bottom:-6px;width:12px;height:12px;background:#000;cursor:nwse-resize;display:none}.b.sel i{display:block}
+button,select,input{font:inherit;margin:2px 0}#cls{display:grid;grid-template-columns:1fr 1fr;gap:3px}.c{text-align:left;border:1px solid #999;padding:3px 6px;background:#fff}
+.on{outline:3px solid #000}.d{color:#666;font-size:13px}.row{margin:8px 0}.row>b{display:block}#q,#exam{width:80px}#qq{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:4px 0}#qq button{margin:0;padding:2px 0;background:#fff;border:1px solid #999}.warn{color:#a00;font-weight:600}h4{margin:12px 0 2px}li{margin:3px 0}
+</style></head><body>
+<aside>
+<b id="title"></b><div id="info" class="d"></div>
+<div class="row"><button id="prev">&larr; Back</button> <button id="next">Next &rarr;</button> <select id="jump"></select> <button id="gonew" title="First of the 200 pages added in round 2">Go to new 200 &#9733;</button></div>
+<div class="row"><a id="pv" target="_blank">page before</a> | <a id="nx" target="_blank">page after</a></div>
+<div class="row"><b>Exam on this page</b><input id="exam" placeholder="CIE1"> <span class="d">CIE1, CIE2, A1... or unknown</span></div>
+<hr><b>1. What is it?</b><div id="cls"></div>
+<div class="row"><b>2. Whose answer?</b><input id="q" placeholder="4b"> <span id="qs"></span><div id="qq"></div><span class="d">4, 4b, 4b-ii, ?b (part b, question unknown), cont (continues an unknown answer)</span></div>
+<div class="row"><b>3. State</b> <span id="st"></span></div>
+<div class="row"><b>4. Which attempt?</b> <span id="at"></span><br><span class="d">2 = the same question answered a second time</span></div>
+<hr><div class="row"><label><input type="checkbox" id="done"> This page is finished</label><br><label><input type="checkbox" id="skip"> Unusable page</label></div>
+<div class="row"><label><input type="checkbox" id="si" checked> Show writing outside every box (orange)</label><br><span id="left" class="d"></span></div>
+<p id="msg" class="warn"></p>
+<p><button id="export">Save labels to file</button><br><label>Load labels: <input type="file" id="load" accept=".json"></label><br><span class="d">Work is kept in this browser. Save to a file after each session.</span></p>
+<details open><summary><b>How to use</b></summary><ul><li><b>Drag</b> to draw. <b>Click a box edge</b> to select, then drag to move or pull the corner. <b>Esc</b> unselects, <b>Delete</b> removes, <b>Ctrl+Z</b> undoes.</li>
+<li>Keys: <b>1-9, 0, C, H</b> type, <b>S</b> state, <b>A</b> attempt.</li><li>A new box copies the owner and attempt of the last one.</li></ul></details>
+<details><summary><b>Rules</b></summary>
+<h4>Boxes</h4><ul><li>Touch the ink, cut none of it. One box per piece: paragraph block, diagram, table, formula block.</li><li>New box when the type, owner, state or attempt changes.</li><li>A table or diagram inside an answer gets its own box. Boxes may overlap.</li><li>Leave nothing out. If you cannot tell what it is: <b>unknown</b>.</li><li>Question copied out by the student: text, same owner as its answer.</li><li>A heading for the whole page, such as CIE-1 or a title: <b>heading</b> (no owner). A heading inside an answer, such as "Program Code:": <b>text</b>, same owner as the answer.</li><li>MCQ list: one mcq box per part (1a, 1b, 1c...).</li><li>Words written on a diagram or graph are inside the diagram box. <b>label</b> is only for question numbers.</li><li>Code, pseudocode, algorithms written line by line: <b>code</b>. Program output: <b>text</b>.</li><li><b>calculation</b>: working out numbers step by step: numerical problems, binary arithmetic, number conversions, register traces (A/Q columns). One box for the whole working.</li><li><b>formula</b>: equations and derivations with symbols, no numbers being worked out.</li><li><b>table</b>: a real table, such as a truth table or data table.</li></ul>
+<h4>Owner</h4><ul><li>4a and 4b are separate. Never draw a box for 4 around them.</li><li>Page starts in the middle of 4a: type 4a. Use "page before" to find out.</li><li>Question label: only the written number, such as 4). If "4)" and "a)" are apart, two boxes: 4 and 4a.</li><li>A numbered list inside an answer is text, not a label.</li></ul>
+<h4>State</h4><ul><li><b>kept</b>: the student means it. <b>struck</b>: a full line or more cancelled, or a whole short answer such as one MCQ choice. Other single words are not boxed. <b>rough</b>: rough work.</li><li>Answered twice and neither cancelled: both <b>kept</b>, attempts 1 and 2. Do not choose between them.</li><li>Cancelled, then written again: first <b>struck</b> attempt 1, second <b>kept</b> attempt 2.</li><li>A teacher's line across an answer is <b>teacher</b>, not struck. If you cannot tell who drew it, keep the answer as <b>kept</b> and box the line as <b>unknown</b>.</li></ul></details>
+</aside><main><div id="wrap"><img id="im" alt=""><canvas id="ink"></canvas></div></main>
+<script src="label_data.js"></script>
+<script>
+const C=[['text','#0a7d28'],['diagram','#0050d0'],['table','#8a2be2'],['formula','#007a7a'],['code','#5a4a00'],['mcq','#b05a00'],['label','#d00000'],['teacher','#c2007a'],['printed','#555555'],['unknown','#000000'],['calculation','#8a8a00'],['heading','#4a6fa5']];
+const OWN=c=>c<=6||c===10,ST=['kept','struck','rough'],QOK=/^(cont|\?[a-z](-[ivx]+)?|\d{1,2}([a-z](-[ivx]+)?)?)$/,EOK=/^[a-z0-9-]{1,12}$/i,G=16;
+const $=i=>document.getElementById(i),W=$('wrap');let k=0,cur=0,sel=-1,undo=[],mem={},drag=null,last={q:'',a:1};
+const KEY='answer-sheet-labels-v2',OLD='answer-sheet-labels-v1';
+try{mem=JSON.parse(localStorage.getItem(KEY)||'{}');
+ const o=JSON.parse(localStorage.getItem(OLD)||'{}'),T=[0,6,1,2,0,7,8];
+ for(const p in o)if(!mem[p]&&(o[p].done||!o[p].drafted))mem[p]={boxes:o[p].boxes.map(b=>({c:T[b.c],box:b.box,q:b.q||'',s:b.c===4?'struck':'kept',a:1})),done:false,skip:o[p].skip,drafted:o[p].drafted,exam:''}
+}catch(e){$('msg').textContent='This browser is not keeping work: save to a file often.'}
+// Round-2 pages start blank. Pages opened before that change still hold the old draft in this browser: clear them
+// unless ticked finished. A blank page has drafted=false, so this only ever clears old drafts.
+{let n=0;for(const p of DATA)if(p.round===2&&mem[p.page]&&mem[p.page].drafted&&!mem[p.page].done){mem[p.page].boxes=[];mem[p.page].drafted=false;n++}
+ if(n)try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}}
+const P=()=>DATA[k],rec=()=>mem[P().page]||(mem[P().page]={boxes:JSON.parse(JSON.stringify(P().draft)),done:false,skip:false,drafted:P().draft.length>0,exam:''}),B=()=>rec().boxes[sel];
+function store(){try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){$('msg').textContent='Could not keep work: save to a file now.'}status()}
+function status(){const n=s=>DATA.filter(p=>(!s||p.split===s)&&mem[p.page]&&mem[p.page].done).length;$('info').textContent=`Starter ${n('start')} of ${DATA.filter(p=>p.split==='start').length}. All ${n()} of ${DATA.length}. This page: ${P().split}${P().draft.length?', draft boxes to correct':', starts blank'}`;
+ [...$('jump').options].forEach((o,i)=>o.textContent=(mem[DATA[i].page]?.done?'✓ ':'')+DATA[i].page+(DATA[i].split==='start'?' (starter)':'')+(DATA[i].round===2?' (new)':''))}
+function snap(){undo.push(JSON.stringify(rec().boxes));if(undo.length>50)undo.shift()}
+const tag=b=>C[b.c][0]+(b.q?' '+b.q:'')+(b.s!=='kept'?' '+b.s:'')+(b.a>1?' #'+b.a:'');
+function issue(b){if(OWN(b.c)&&!(b.s==='rough'&&!b.q)&&!QOK.test(b.q||''))return b.q?'not a valid number':'owner missing';return ''}
+function draw(){W.querySelectorAll('.b').forEach(e=>e.remove());const s=W.clientWidth/P().w;rec().boxes.forEach((b,i)=>{const e=document.createElement('div');e.className='b '+b.s+(i===sel?' sel':'');e.dataset.i=i;
+ Object.assign(e.style,{left:b.box[0]*s+'px',top:b.box[1]*s+'px',width:(b.box[2]-b.box[0])*s+'px',height:(b.box[3]-b.box[1])*s+'px',borderColor:C[b.c][1]});
+ const t=document.createElement('span');t.style.background=C[b.c][1];t.textContent=tag(b);e.append(t,document.createElement('i'));W.append(e)});
+ const b=B();$('cls').querySelectorAll('.c').forEach((e,i)=>e.classList.toggle('on',i===(b?b.c:cur)));[...$('st').children].forEach(e=>e.classList.toggle('on',!!b&&e.textContent===b.s));[...$('at').children].forEach(e=>e.classList.toggle('on',!!b&&+e.textContent===b.a));[...$('qq').children].forEach(e=>e.classList.toggle('on',!!b&&e.textContent===b.q));
+ if(document.activeElement!==$('q'))$('q').value=b?b.q||'':'';$('qs').textContent=b?(issue(b)||(OWN(b.c)?'ok':'not needed')):'';if(!drag)leftover()}
+function cells(){const s=atob(P().ink),w=Math.ceil(P().w/G),out=[];for(let i=0;i<s.length*8;i++)if(s.charCodeAt(i>>3)>>(7-(i&7))&1)out.push([i%w,Math.floor(i/w)]);return out}
+function leftover(){const cv=$('ink'),w=Math.ceil(P().w/G),h=Math.ceil(P().h/G);cv.width=w;cv.height=h;const x=cv.getContext('2d');const all=cells();
+ const miss=all.filter(([a,b])=>{const X=a*G+G/2,Y=b*G+G/2;return!rec().boxes.some(r=>r.box[0]-G<=X&&X<=r.box[2]+G&&r.box[1]-G<=Y&&Y<=r.box[3]+G)});
+ x.fillStyle='rgba(255,130,0,.45)';if($('si').checked)miss.forEach(([a,b])=>x.fillRect(a,b,1,1));$('left').textContent=all.length?`${(100*miss.length/all.length).toFixed(1)}% of the detected writing is outside every box. Faint writing may not be detected.`:'';return miss.length/Math.max(all.length,1)}
+function open(i){k=Math.max(0,Math.min(DATA.length-1,i));sel=-1;undo=[];$('msg').textContent='';$('title').textContent=P().page+(P().round===2?`  ★ NEW ${k-NEW0+1} of ${DATA.length-NEW0}`:'');$('title').style.color=P().round===2?'#c05a00':'';const m=P().page.match(/(B\d+_p)(\d+)/),n=d=>'../pages/'+m[1]+String(+m[2]+d).padStart(2,'0')+'.png';$('pv').href=n(-1);$('nx').href=n(1);
+ if(!rec().exam&&k&&DATA[k-1].page.slice(0,4)===P().page.slice(0,4)&&mem[DATA[k-1].page]?.exam)rec().exam=mem[DATA[k-1].page].exam;
+ if(!rec().exam)rec().exam='unknown';
+ $('exam').value=rec().exam||'';$('im').onload=draw;$('im').src=P().img;$('jump').value=k;$('done').checked=rec().done;$('skip').checked=rec().skip;status();draw();document.querySelector('main').scrollTop=0}
+C.forEach(([n,c],i)=>{const b=document.createElement('button');b.className='c';b.textContent=(i<10?(i+1)%10:'CH'[i-10])+'  '+n;b.style.borderLeft='10px solid '+c;b.onclick=()=>setc(i);$('cls').append(b)});
+ST.forEach(s=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>set('s',s);$('st').append(b)});[1,2,3].forEach(a=>{const b=document.createElement('button');b.textContent=a;b.onclick=()=>set('a',a);$('at').append(b)});
+['1','1a','1b','2','2a','2b','3','3a','3b','4','4a','4b'].forEach(q=>{const b=document.createElement('button');b.textContent=q;b.onclick=()=>{if(!B())return;snap();B().q=q;last.q=q;changed()};$('qq').append(b)});
+function changed(){rec().done=false;$('done').checked=false;store();draw()}
+function set(f,v){if(!B())return;snap();B()[f]=v;if(f==='a')last.a=v;changed()}
+function setc(i){cur=i;if(B()){snap();B().c=i;changed()}else draw()}
+const NEW0=DATA.findIndex(p=>p.round===2),grp={};
+DATA.forEach((p,i)=>{const r=p.round===2?2:1;if(!grp[r]){grp[r]=document.createElement('optgroup');grp[r].label=r===2?'★ NEW 200 PAGES (round 2) start here':'First 110 pages';$('jump').append(grp[r])}
+ const o=document.createElement('option');o.value=i;o.textContent=p.page;if(r===2)o.style.background='#ffe2b8';grp[r].append(o)});
+if(NEW0<0)$('gonew').style.display='none';$('gonew').onclick=()=>open(NEW0);
+const pt=e=>{const r=W.getBoundingClientRect(),s=P().w/r.width;return[Math.max(0,Math.min(P().w,(e.clientX-r.left)*s)),Math.max(0,Math.min(P().h,(e.clientY-r.top)*s))]};
+function near(t,e){const r=t.getBoundingClientRect(),d=8;return e.clientX-r.left<d||r.right-e.clientX<d||e.clientY-r.top<d||r.bottom-e.clientY<d}
+W.onmousedown=e=>{e.preventDefault();document.activeElement.blur();const t=e.target.closest('.b'),p=pt(e);
+ if(t&&(+t.dataset.i===sel||e.target.tagName==='I'||near(t,e))){sel=+t.dataset.i;snap();drag={m:e.target.tagName==='I'?'r':'m',p,o:[...B().box],mv:false}}
+ else{const f=t?+t.dataset.i:-1;snap();rec().boxes.push({c:cur,box:[p[0],p[1],p[0],p[1]],q:OWN(cur)?last.q:'',s:'kept',a:last.a});sel=rec().boxes.length-1;drag={m:'n',p,from:f}}draw()};
+onmousemove=e=>{if(!drag)return;const p=pt(e),b=B().box,dx=p[0]-drag.p[0],dy=p[1]-drag.p[1];if(Math.abs(dx)+Math.abs(dy)>1)drag.mv=true;
+ if(drag.m==='n')B().box=[Math.min(drag.p[0],p[0]),Math.min(drag.p[1],p[1]),Math.max(drag.p[0],p[0]),Math.max(drag.p[1],p[1])];
+ else if(drag.m==='r'){b[2]=Math.max(b[0]+6,p[0]);b[3]=Math.max(b[1]+6,p[1])}
+ else{const x=Math.max(-drag.o[0],Math.min(P().w-drag.o[2],dx)),y=Math.max(-drag.o[1],Math.min(P().h-drag.o[3],dy));B().box=[drag.o[0]+x,drag.o[1]+y,drag.o[2]+x,drag.o[3]+y]}draw()};
+onmouseup=()=>{if(!drag)return;const R=rec().boxes,b=R[sel].box,d=drag;drag=null;if(d.m==='n'&&(b[2]-b[0]<8||b[3]-b[1]<8)){R.pop();undo.pop();sel=d.from;draw();return}if(d.m!=='n'&&!d.mv){undo.pop();draw();return}R[sel].box=b.map(Math.round);changed()};
+onkeydown=e=>{const t=e.target;if(t.tagName==='INPUT'&&t.type==='text'||t.tagName==='SELECT'){if(e.key==='Enter')t.blur();return}
+ if((e.key==='Delete'||e.key==='Backspace')&&B()){e.preventDefault();snap();rec().boxes.splice(sel,1);sel=-1;changed()}
+ else if(e.ctrlKey&&e.key==='z'){if(undo.length){rec().boxes=JSON.parse(undo.pop());sel=-1;changed()}}
+ else if(e.ctrlKey||e.altKey||e.metaKey)return;
+ else if(/^\d$/.test(e.key))setc((+e.key+9)%10);else if(e.key==='c'&&!e.ctrlKey&&!e.metaKey)setc(10);else if(e.key==='h'&&!e.ctrlKey&&!e.metaKey)setc(11);else if(e.key==='s'&&B())set('s',ST[(ST.indexOf(B().s)+1)%3]);else if(e.key==='a'&&B())set('a',B().a%3+1);else if(e.key==='Escape'){sel=-1;draw()}};
+$('q').oninput=e=>{if(B()){B().q=e.target.value.trim().toLowerCase();last.q=B().q;changed()}};
+$('exam').oninput=e=>{rec().exam=e.target.value.trim();changed()};$('si').onchange=leftover;
+$('prev').onclick=()=>open(k-1);$('next').onclick=()=>open(k+1);$('jump').onchange=e=>open(+e.target.value);
+$('done').onchange=e=>{$('msg').textContent='';if(e.target.checked){const n=rec().boxes.filter(issue);let m='';if(n.length){sel=rec().boxes.indexOf(n[0]);m=n.length+' box(es) need a valid owner. The first one is selected.'}else if(!EOK.test(rec().exam||''))m='Type the exam name, or "unknown".';else if(!rec().boxes.length)m='No boxes. If the page is unusable, tick "Unusable page".';
+ if(m){e.target.checked=false;draw();$('msg').textContent=m;return}const l=leftover();if(l>.02)$('msg').textContent=`Finished, but ${(100*l).toFixed(1)}% of the writing is outside every box. Check the orange parts.`}rec().done=e.target.checked;store()};
+$('skip').onchange=e=>{rec().skip=e.target.checked;store()};
+$('export').onclick=()=>{const o={version:2,classes:C.map(c=>c[0]),states:ST,saved:new Date().toISOString(),pages:DATA.filter(p=>mem[p.page]&&(mem[p.page].done||mem[p.page].skip||mem[p.page].boxes.length)).map(p=>({page:p.page,split:p.split,w:p.w,h:p.h,...mem[p.page]}))};
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='labels.json';a.click();$('msg').textContent=o.pages.length+' pages saved, finished or not.'};
+$('load').onchange=async e=>{try{const o=JSON.parse(await e.target.files[0].text());if(o.version!==2)throw 0;o.pages.forEach(p=>mem[p.page]={boxes:p.boxes,done:p.done,skip:p.skip,drafted:p.drafted,exam:p.exam||''});store();open(k);$('msg').textContent=o.pages.length+' pages loaded.'}catch(x){$('msg').textContent='That file could not be read, or is from the older tool.'}};
+open(0);
+</script></body></html>

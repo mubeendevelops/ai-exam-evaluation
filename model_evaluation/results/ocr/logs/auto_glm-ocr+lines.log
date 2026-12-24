@@ -1,0 +1,22 @@
+Loading weights:   0%|          | 0/510 [00:00<?, ?it/s]Loading weights:   5%|▌         | 28/510 [00:00<00:02, 229.66it/s]Loading weights:  10%|█         | 51/510 [00:00<00:02, 194.77it/s]Loading weights:  14%|█▍        | 71/510 [00:00<00:02, 172.35it/s]Loading weights:  18%|█▊        | 91/510 [00:00<00:02, 167.74it/s]Loading weights:  21%|██        | 108/510 [00:00<00:02, 165.64it/s]Loading weights:  25%|██▍       | 126/510 [00:00<00:02, 163.86it/s]Loading weights:  28%|██▊       | 143/510 [00:00<00:02, 159.08it/s]Loading weights:  33%|███▎      | 166/510 [00:00<00:02, 169.87it/s]Loading weights:  41%|████▏     | 211/510 [00:01<00:01, 243.49it/s]Loading weights:  48%|████▊     | 243/510 [00:01<00:01, 263.32it/s]Loading weights:  55%|█████▌    | 283/510 [00:01<00:00, 297.37it/s]Loading weights:  63%|██████▎   | 323/510 [00:01<00:00, 312.21it/s]Loading weights:  72%|███████▏  | 367/510 [00:01<00:00, 341.60it/s]Loading weights:  80%|████████  | 409/510 [00:01<00:00, 355.86it/s]Loading weights:  88%|████████▊ | 447/510 [00:01<00:00, 345.46it/s]Loading weights:  96%|█████████▋| 491/510 [00:01<00:00, 371.67it/s]Loading weights: 100%|██████████| 510/510 [00:01<00:00, 267.79it/s]
+[glm-ocr+lines] gnhk_eng_AF_004: 6.5s, 2178 MB, 287 chars 
+[glm-ocr+lines] gnhk_eng_AF_036: 7.2s, 2153 MB, 296 chars 
+[glm-ocr+lines] gnhk_eng_AF_069: 8.8s, 2159 MB, 354 chars 
+[glm-ocr+lines] gnhk_eng_AF_113: 0.0s, 2120 MB, 0 chars 
+[glm-ocr+lines] gnhk_eng_AS_018: 25.9s, 2153 MB, 344 chars 
+[glm-ocr+lines] gnhk_eng_AS_041: 62.1s, 2178 MB, 932 chars 
+[glm-ocr+lines] gnhk_eng_AS_071: 5.1s, 2172 MB, 300 chars 
+[glm-ocr+lines] gnhk_eng_EU_013: 6.5s, 2172 MB, 328 chars 
+[glm-ocr+lines] gnhk_eng_EU_040: 7.3s, 2257 MB, 197 chars 
+[glm-ocr+lines] gnhk_eng_EU_069: 6.7s, 2214 MB, 281 chars 
+[glm-ocr+lines] gnhk_eng_EU_117: 16.8s, 2256 MB, 797 chars 
+[glm-ocr+lines] gnhk_eng_EU_138: 28.3s, 2319 MB, 513 chars 
+[glm-ocr+lines] gnhk_eng_EU_167: 20.9s, 2154 MB, 333 chars 
+[glm-ocr+lines] gnhk_eng_EU_198: 36.7s, 2259 MB, 491 chars 
+[glm-ocr+lines] gnhk_eng_EU_241: 30.5s, 2272 MB, 460 chars 
+[glm-ocr+lines] gnhk_eng_EU_283: 3.0s, 2141 MB, 101 chars 
+[glm-ocr+lines] gnhk_eng_EU_308: 14.4s, 2191 MB, 151 chars 
+[glm-ocr+lines] gnhk_eng_NA_012: 8.0s, 2169 MB, 315 chars 
+[glm-ocr+lines] gnhk_eng_NA_035: 6.6s, 2157 MB, 249 chars 
+[glm-ocr+lines] gnhk_eng_NA_066: 4.0s, 2149 MB, 150 chars 
+wrote results/eval_glm-ocr+lines__manifest_gnhk.csv

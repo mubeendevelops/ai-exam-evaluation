@@ -1,0 +1,56 @@
+
+=== glm-ocr ===
+[glm-ocr] Sample1: 1.7s, 2184 MB, 145 chars 
+[glm-ocr] Sample2: 1.1s, 2144 MB, 146 chars 
+[glm-ocr] Sample3: 1.5s, 2143 MB, 101 chars 
+[glm-ocr] samle4: 1.7s, 2144 MB, 106 chars 
+[glm-ocr] Sample5: 1.3s, 2146 MB, 122 chars 
+[glm-ocr] Sample6: 1.5s, 2143 MB, 129 chars 
+[glm-ocr] Sample7: 8.6s, 2346 MB, 877 chars 
+[glm-ocr] booklet1_p02: 6.8s, 2696 MB, 686 chars 
+[glm-ocr] booklet2_p02: 5.1s, 2695 MB, 431 chars 
+[glm-ocr] booklet3_p02: 6.5s, 2695 MB, 643 chars 
+[glm-ocr] booklet4_p02: 6.8s, 2696 MB, 729 chars 
+[glm-ocr] booklet5_p02: 6.6s, 2695 MB, 1036 chars 
+[glm-ocr] booklet6_p02: 7.0s, 2705 MB, 892 chars 
+[glm-ocr] booklet7_p02: 5.3s, 2328 MB, 902 chars 
+[glm-ocr] booklet8_p02: 6.4s, 2345 MB, 1033 chars 
+[glm-ocr] booklet9_p02: 8.0s, 2709 MB, 1058 chars 
+
+=== qwen3vl-4b ===
+[qwen3vl-4b] Sample1: 3.6s, 3101 MB, 145 chars 
+[qwen3vl-4b] Sample2: 3.2s, 3051 MB, 146 chars 
+[qwen3vl-4b] Sample3: 3.9s, 3051 MB, 101 chars 
+[qwen3vl-4b] samle4: 4.5s, 3054 MB, 93 chars 
+[qwen3vl-4b] Sample5: 3.4s, 3054 MB, 121 chars 
+[qwen3vl-4b] Sample6: 3.8s, 3051 MB, 129 chars 
+[qwen3vl-4b] Sample7: 20.5s, 3309 MB, 876 chars 
+[qwen3vl-4b] booklet1_p02: 14.4s, 3705 MB, 671 chars 
+[qwen3vl-4b] booklet2_p02: 11.5s, 3700 MB, 423 chars 
+[qwen3vl-4b] booklet3_p02: 13.5s, 3700 MB, 646 chars 
+[qwen3vl-4b] booklet4_p02: 15.4s, 3705 MB, 730 chars 
+[qwen3vl-4b] booklet5_p02: 14.6s, 3700 MB, 1044 chars 
+[qwen3vl-4b] booklet6_p02: 16.8s, 3692 MB, 886 chars 
+[qwen3vl-4b] booklet7_p02: 14.6s, 3285 MB, 894 chars 
+[qwen3vl-4b] booklet8_p02: 16.7s, 3298 MB, 1039 chars 
+[qwen3vl-4b] booklet9_p02: 16.4s, 3701 MB, 1050 chars 
+
+=== qwen3vl-2b ===
+[qwen3vl-2b] Sample1: 2.3s, 4135 MB, 145 chars 
+[qwen3vl-2b] Sample2: 2.1s, 4096 MB, 144 chars 
+[qwen3vl-2b] Sample3: 2.5s, 4096 MB, 101 chars 
+[qwen3vl-2b] samle4: 3.0s, 4099 MB, 94 chars 
+[qwen3vl-2b] Sample5: 2.0s, 4099 MB, 121 chars 
+[qwen3vl-2b] Sample6: 2.0s, 4096 MB, 129 chars 
+[qwen3vl-2b] Sample7: 11.7s, 4294 MB, 873 chars 
+[qwen3vl-2b] booklet1_p02: 8.7s, 4638 MB, 689 chars 
+[qwen3vl-2b] booklet2_p02: 6.1s, 4633 MB, 427 chars 
+[qwen3vl-2b] booklet3_p02: 7.8s, 4633 MB, 645 chars 
+[qwen3vl-2b] booklet4_p02: 8.5s, 4637 MB, 716 chars 
+[qwen3vl-2b] booklet5_p02: 8.9s, 4633 MB, 1057 chars 
+[qwen3vl-2b] booklet6_p02: 8.5s, 4631 MB, 889 chars 
+[qwen3vl-2b] booklet7_p02: 8.3s, 4274 MB, 900 chars 
+[qwen3vl-2b] booklet8_p02: 9.5s, 4288 MB, 1033 chars 
+[qwen3vl-2b] booklet9_p02: 9.2s, 4634 MB, 1066 chars 
+
+=== paddleocr-vl ===

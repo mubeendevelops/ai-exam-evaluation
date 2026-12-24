@@ -1,0 +1,8 @@
+model,page_id,seconds,vram_mb,chars,degenerate,failed,cer,wer,ins_rate,digit_cer
+paddleocr-vl,Sample1,10.09,1943,145,False,,0.0,0.0,0.0,0.0
+paddleocr-vl,Sample2,5.84,1904,144,False,,0.0205,0.0345,0.0,0.25
+paddleocr-vl,Sample3,8.87,1907,101,False,,0.0,0.0,0.0,0.0
+paddleocr-vl,samle4,8.95,1908,96,False,,0.0962,0.6818,0.0,0.0
+paddleocr-vl,Sample5,6.92,1905,121,False,,0.0,0.0,0.0,0.0
+paddleocr-vl,Sample6,8.24,1909,129,False,,0.0,0.0,0.0,0.0
+paddleocr-vl,Sample7,253.51,2186,877,False,,0.0,0.0,0.0,

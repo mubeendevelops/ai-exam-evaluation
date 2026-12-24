@@ -1,0 +1,17 @@
+lists
+Revisin
+The table below shows selected fields and data
+types in Micro -Soft access. Use it to answer the
+feg questions.
+Field Data types
+fullname Text
+Matric No Number
+Bob. Date and time
+Fees. Number
+Address Text
+1) What is the appropriate Data -type for the fig
+fields.
+2) If MS -Access is running, describe the proce-
+ure to
+3) create a table with fields above
+11) Set the primary key as Mat no

@@ -1,0 +1,3 @@
+are to
+create a table with fields above
+col 4 to 6 as a text
