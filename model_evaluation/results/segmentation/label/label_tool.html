@@ -13,7 +13,7 @@ button,select,input{font:inherit;margin:2px 0}#cls{display:grid;grid-template-co
 </style></head><body>
 <aside>
 <b id="title"></b><div id="info" class="d"></div>
-<div class="row"><button id="prev">&larr; Back</button> <button id="next">Next &rarr;</button> <select id="jump"></select></div>
+<div class="row"><button id="prev">&larr; Back</button> <button id="next">Next &rarr;</button> <select id="jump"></select> <button id="gonew" title="First of the 200 pages added in round 2">Go to new 200 &#9733;</button></div>
 <div class="row"><a id="pv" target="_blank">page before</a> | <a id="nx" target="_blank">page after</a></div>
 <div class="row"><b>Exam on this page</b><input id="exam" placeholder="CIE1"> <span class="d">CIE1, CIE2, A1... or unknown</span></div>
 <hr><b>1. What is it?</b><div id="cls"></div>
@@ -41,10 +41,14 @@ try{mem=JSON.parse(localStorage.getItem(KEY)||'{}');
  const o=JSON.parse(localStorage.getItem(OLD)||'{}'),T=[0,6,1,2,0,7,8];
  for(const p in o)if(!mem[p]&&(o[p].done||!o[p].drafted))mem[p]={boxes:o[p].boxes.map(b=>({c:T[b.c],box:b.box,q:b.q||'',s:b.c===4?'struck':'kept',a:1})),done:false,skip:o[p].skip,drafted:o[p].drafted,exam:''}
 }catch(e){$('msg').textContent='This browser is not keeping work: save to a file often.'}
+// Round-2 pages start blank. Pages opened before that change still hold the old draft in this browser: clear them
+// unless ticked finished. A blank page has drafted=false, so this only ever clears old drafts.
+{let n=0;for(const p of DATA)if(p.round===2&&mem[p.page]&&mem[p.page].drafted&&!mem[p.page].done){mem[p.page].boxes=[];mem[p.page].drafted=false;n++}
+ if(n)try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){}}
 const P=()=>DATA[k],rec=()=>mem[P().page]||(mem[P().page]={boxes:JSON.parse(JSON.stringify(P().draft)),done:false,skip:false,drafted:P().draft.length>0,exam:''}),B=()=>rec().boxes[sel];
 function store(){try{localStorage.setItem(KEY,JSON.stringify(mem))}catch(e){$('msg').textContent='Could not keep work: save to a file now.'}status()}
 function status(){const n=s=>DATA.filter(p=>(!s||p.split===s)&&mem[p.page]&&mem[p.page].done).length;$('info').textContent=`Starter ${n('start')} of ${DATA.filter(p=>p.split==='start').length}. All ${n()} of ${DATA.length}. This page: ${P().split}${P().draft.length?', draft boxes to correct':', starts blank'}`;
- [...$('jump').options].forEach((o,i)=>o.textContent=(mem[DATA[i].page]?.done?'✓ ':'')+DATA[i].page+(DATA[i].split==='start'?' (starter)':''))}
+ [...$('jump').options].forEach((o,i)=>o.textContent=(mem[DATA[i].page]?.done?'✓ ':'')+DATA[i].page+(DATA[i].split==='start'?' (starter)':'')+(DATA[i].round===2?' (new)':''))}
 function snap(){undo.push(JSON.stringify(rec().boxes));if(undo.length>50)undo.shift()}
 const tag=b=>C[b.c][0]+(b.q?' '+b.q:'')+(b.s!=='kept'?' '+b.s:'')+(b.a>1?' #'+b.a:'');
 function issue(b){if(OWN(b.c)&&!(b.s==='rough'&&!b.q)&&!QOK.test(b.q||''))return b.q?'not a valid number':'owner missing';return ''}
@@ -57,7 +61,7 @@ function cells(){const s=atob(P().ink),w=Math.ceil(P().w/G),out=[];for(let i=0;i
 function leftover(){const cv=$('ink'),w=Math.ceil(P().w/G),h=Math.ceil(P().h/G);cv.width=w;cv.height=h;const x=cv.getContext('2d');const all=cells();
  const miss=all.filter(([a,b])=>{const X=a*G+G/2,Y=b*G+G/2;return!rec().boxes.some(r=>r.box[0]-G<=X&&X<=r.box[2]+G&&r.box[1]-G<=Y&&Y<=r.box[3]+G)});
  x.fillStyle='rgba(255,130,0,.45)';if($('si').checked)miss.forEach(([a,b])=>x.fillRect(a,b,1,1));$('left').textContent=all.length?`${(100*miss.length/all.length).toFixed(1)}% of the detected writing is outside every box. Faint writing may not be detected.`:'';return miss.length/Math.max(all.length,1)}
-function open(i){k=Math.max(0,Math.min(DATA.length-1,i));sel=-1;undo=[];$('msg').textContent='';$('title').textContent=P().page;const m=P().page.match(/(B\d+_p)(\d+)/),n=d=>'../pages/'+m[1]+String(+m[2]+d).padStart(2,'0')+'.png';$('pv').href=n(-1);$('nx').href=n(1);
+function open(i){k=Math.max(0,Math.min(DATA.length-1,i));sel=-1;undo=[];$('msg').textContent='';$('title').textContent=P().page+(P().round===2?`  ★ NEW ${k-NEW0+1} of ${DATA.length-NEW0}`:'');$('title').style.color=P().round===2?'#c05a00':'';const m=P().page.match(/(B\d+_p)(\d+)/),n=d=>'../pages/'+m[1]+String(+m[2]+d).padStart(2,'0')+'.png';$('pv').href=n(-1);$('nx').href=n(1);
  if(!rec().exam&&k&&DATA[k-1].page.slice(0,4)===P().page.slice(0,4)&&mem[DATA[k-1].page]?.exam)rec().exam=mem[DATA[k-1].page].exam;
  if(!rec().exam)rec().exam='unknown';
  $('exam').value=rec().exam||'';$('im').onload=draw;$('im').src=P().img;$('jump').value=k;$('done').checked=rec().done;$('skip').checked=rec().skip;status();draw();document.querySelector('main').scrollTop=0}
@@ -67,7 +71,10 @@ ST.forEach(s=>{const b=document.createElement('button');b.textContent=s;b.onclic
 function changed(){rec().done=false;$('done').checked=false;store();draw()}
 function set(f,v){if(!B())return;snap();B()[f]=v;if(f==='a')last.a=v;changed()}
 function setc(i){cur=i;if(B()){snap();B().c=i;changed()}else draw()}
-DATA.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p.page;$('jump').append(o)});
+const NEW0=DATA.findIndex(p=>p.round===2),grp={};
+DATA.forEach((p,i)=>{const r=p.round===2?2:1;if(!grp[r]){grp[r]=document.createElement('optgroup');grp[r].label=r===2?'★ NEW 200 PAGES (round 2) start here':'First 110 pages';$('jump').append(grp[r])}
+ const o=document.createElement('option');o.value=i;o.textContent=p.page;if(r===2)o.style.background='#ffe2b8';grp[r].append(o)});
+if(NEW0<0)$('gonew').style.display='none';$('gonew').onclick=()=>open(NEW0);
 const pt=e=>{const r=W.getBoundingClientRect(),s=P().w/r.width;return[Math.max(0,Math.min(P().w,(e.clientX-r.left)*s)),Math.max(0,Math.min(P().h,(e.clientY-r.top)*s))]};
 function near(t,e){const r=t.getBoundingClientRect(),d=8;return e.clientX-r.left<d||r.right-e.clientX<d||e.clientY-r.top<d||r.bottom-e.clientY<d}
 W.onmousedown=e=>{e.preventDefault();document.activeElement.blur();const t=e.target.closest('.b'),p=pt(e);
