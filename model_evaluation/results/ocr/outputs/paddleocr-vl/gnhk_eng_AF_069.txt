@@ -2,4 +2,10 @@ Revision The table below shows selected fields and data types in Micro-Soft acce
 Field Data types
 fullname Text
 MetricNo Number
-B0B
+B0B Date and time
+Fees Number
+Address Text
+1) What is the appropriate Data type for the feg fields.
+2) If no Access is running, describe the procedure to:
+3) Create a table with fields above
+4) Set the primary key as not no

@@ -1,0 +1,201 @@
+page,split,group,why
+B003_p02,train,targeted,"mcq 0.90, heading 0.69"
+B012_p18,train,targeted,calculation 0.90
+B012_p19,train,targeted,calculation 0.81
+B014_p05,train,targeted,code 0.98
+B014_p15,train,targeted,code 0.98
+B015_p04,train,targeted,diagram 0.97
+B015_p13,train,targeted,"calculation 0.77, code 0.81"
+B017_p02,train,targeted,mcq 0.92
+B017_p10,train,targeted,"mcq 0.94, heading 0.50"
+B017_p14,train,targeted,diagram 0.97
+B020_p24,train,targeted,diagram 0.97
+B020_p33,train,targeted,calculation 0.95
+B020_p35,train,targeted,"calculation 0.91, code 0.41, heading 0.51"
+B020_p42,train,targeted,calculation 0.84
+B022_p02,train,targeted,diagram 0.97
+B022_p06,train,targeted,calculation 0.85
+B022_p09,train,targeted,diagram 0.97
+B022_p10,train,targeted,calculation 0.83
+B026_p10,train,targeted,"code 0.96, heading 0.83"
+B026_p22,train,targeted,calculation 0.78
+B028_p15,train,targeted,mcq 0.90
+B029_p02,train,targeted,"mcq 0.90, heading 0.59"
+B029_p09,train,targeted,calculation 0.91
+B029_p28,train,targeted,code 0.98
+B029_p33,train,targeted,calculation 0.91
+B030_p02,train,targeted,mcq 0.94
+B030_p13,train,targeted,diagram 0.97
+B031_p21,train,targeted,mcq 0.90
+B031_p23,train,targeted,"calculation 0.86, code 0.63"
+B031_p28,train,targeted,calculation 0.90
+B031_p29,train,targeted,calculation 0.87
+B033_p02,train,targeted,mcq 0.93
+B033_p05,train,targeted,code 0.98
+B033_p09,train,targeted,mcq 0.93
+B033_p25,train,targeted,code 0.98
+B034_p30,train,targeted,"calculation 0.86, code 0.58"
+B042_p09,train,targeted,"calculation 0.76, diagram 0.56"
+B043_p03,train,targeted,"calculation 0.84, code 0.50, heading 0.47"
+B043_p08,train,targeted,calculation 0.96
+B043_p09,train,targeted,"calculation 0.83, diagram 0.43"
+B043_p10,train,targeted,calculation 0.93
+B044_p14,train,targeted,code 0.98
+B047_p03,train,targeted,diagram 0.97
+B047_p10,train,targeted,"calculation 0.94, code 0.57"
+B047_p12,train,targeted,calculation 0.86
+B047_p19,train,targeted,"calculation 0.45, diagram 0.97"
+B048_p13,train,targeted,calculation 0.80
+B048_p14,train,targeted,mcq 0.93
+B048_p30,train,targeted,"mcq 0.90, heading 0.69"
+B048_p39,train,targeted,code 0.98
+B049_p02,train,targeted,"calculation 0.41, mcq 0.90"
+B049_p21,train,targeted,code 0.98
+B049_p26,train,targeted,calculation 0.84
+B049_p28,train,targeted,calculation 0.84
+B050_p08,train,targeted,"calculation 0.94, code 0.47, heading 0.46"
+B050_p15,train,targeted,calculation 0.94
+B050_p16,train,targeted,"calculation 0.94, code 0.87"
+B050_p27,train,targeted,calculation 0.95
+B051_p17,train,targeted,diagram 0.97
+B052_p06,train,targeted,diagram 0.97
+B057_p32,train,targeted,calculation 0.82
+B058_p06,train,targeted,diagram 0.97
+B058_p16,train,targeted,calculation 0.94
+B058_p22,train,targeted,diagram 0.97
+B058_p29,train,targeted,diagram 0.98
+B059_p03,train,targeted,diagram 0.97
+B059_p12,train,targeted,"calculation 0.93, code 0.45"
+B059_p13,train,targeted,calculation 0.96
+B059_p16,train,targeted,diagram 0.97
+B061_p03,train,targeted,diagram 0.97
+B063_p06,train,targeted,"calculation 0.86, code 0.61"
+B063_p24,train,targeted,"mcq 0.82, heading 0.83"
+B063_p31,train,targeted,diagram 0.97
+B066_p08,train,targeted,code 0.98
+B067_p05,train,targeted,diagram 0.97
+B067_p08,train,targeted,mcq 0.92
+B067_p09,train,targeted,diagram 0.97
+B068_p06,train,targeted,"calculation 0.95, code 0.92"
+B068_p07,train,targeted,diagram 0.97
+B068_p20,train,targeted,calculation 0.95
+B068_p21,train,targeted,"calculation 0.53, diagram 0.76, heading 0.83"
+B070_p02,train,targeted,"mcq 0.84, heading 0.85"
+B070_p04,train,targeted,calculation 0.86
+B070_p05,train,targeted,calculation 0.86
+B070_p09,train,targeted,calculation 0.90
+B072_p09,train,targeted,"calculation 0.90, code 0.47"
+B077_p11,train,targeted,code 0.98
+B003_p13,train,normal,
+B006_p07,train,normal,
+B006_p10,train,normal,
+B006_p12,train,normal,
+B010_p05,train,normal,
+B010_p08,train,normal,
+B010_p19,train,normal,
+B012_p17,train,normal,
+B012_p27,train,normal,
+B014_p03,train,normal,
+B014_p08,train,normal,
+B015_p14,train,normal,
+B015_p30,train,normal,
+B017_p26,train,normal,
+B018_p13,train,normal,
+B026_p04,train,normal,
+B026_p19,train,normal,
+B027_p03,train,normal,
+B027_p11,train,normal,
+B028_p17,train,normal,
+B030_p11,train,normal,
+B030_p16,train,normal,
+B034_p23,train,normal,
+B034_p26,train,normal,
+B036_p02,train,normal,
+B036_p17,train,normal,
+B036_p19,train,normal,
+B036_p23,train,normal,
+B042_p05,train,normal,
+B044_p08,train,normal,
+B044_p11,train,normal,
+B044_p15,train,normal,
+B051_p02,train,normal,
+B051_p03,train,normal,
+B051_p09,train,normal,
+B052_p16,train,normal,
+B057_p05,train,normal,
+B057_p10,train,normal,
+B057_p11,train,normal,
+B060_p02,train,normal,
+B063_p29,train,normal,
+B064_p08,train,normal,
+B067_p15,train,normal,
+B069_p05,train,normal,
+B069_p09,train,normal,
+B071_p04,train,normal,
+B071_p07,train,normal,
+B071_p21,train,normal,
+B072_p06,train,normal,
+B072_p10,train,normal,
+B072_p31,train,normal,
+B073_p05,train,normal,
+B073_p10,train,normal,
+B073_p11,train,normal,
+B073_p12,train,normal,
+B075_p04,train,normal,
+B075_p08,train,normal,
+B075_p09,train,normal,
+B075_p11,train,normal,
+B077_p03,train,normal,
+B077_p05,train,normal,
+B001_p10,val,targeted,diagram 0.97
+B001_p13,val,targeted,"calculation 0.88, diagram 0.41, code 0.64"
+B001_p21,val,targeted,calculation 0.89
+B001_p23,val,targeted,calculation 0.89
+B008_p06,val,targeted,code 0.98
+B008_p10,val,targeted,code 0.98
+B019_p16,val,targeted,diagram 0.97
+B024_p05,val,targeted,diagram 0.97
+B024_p07,val,targeted,diagram 0.97
+B024_p16,val,targeted,diagram 0.97
+B024_p22,val,targeted,diagram 0.97
+B025_p03,val,targeted,diagram 0.97
+B025_p10,val,targeted,heading 0.82
+B032_p16,val,targeted,"calculation 0.57, mcq 0.81, heading 0.84"
+B039_p07,val,targeted,"calculation 0.90, code 0.79"
+B039_p10,val,targeted,diagram 0.97
+B039_p25,val,targeted,calculation 0.91
+B039_p29,val,targeted,calculation 0.94
+B041_p11,val,targeted,code 0.98
+B041_p12,val,targeted,heading 0.86
+B045_p04,val,targeted,diagram 0.97
+B046_p02,val,targeted,mcq 0.90
+B046_p11,val,targeted,mcq 0.91
+B053_p04,val,targeted,calculation 0.92
+B053_p16,val,targeted,"calculation 0.83, diagram 0.62"
+B053_p19,val,targeted,"diagram 0.45, heading 0.83"
+B053_p24,val,targeted,diagram 0.97
+B055_p02,val,targeted,"mcq 0.87, heading 0.84"
+B055_p10,val,targeted,"calculation 0.78, code 0.68"
+B055_p18,val,targeted,"mcq 0.80, heading 0.88"
+B082_p06,val,targeted,code 0.98
+B083_p08,val,targeted,"calculation 0.90, heading 0.50"
+B083_p12,val,targeted,code 0.98
+B019_p08,val,normal,
+B019_p11,val,normal,
+B019_p21,val,normal,
+B025_p13,val,normal,
+B025_p29,val,normal,
+B032_p02,val,normal,
+B032_p06,val,normal,
+B032_p22,val,normal,
+B041_p07,val,normal,
+B041_p09,val,normal,
+B045_p09,val,normal,
+B046_p13,val,normal,
+B046_p20,val,normal,
+B055_p25,val,normal,
+B082_p10,val,normal,
+B082_p15,val,normal,
+B082_p18,val,normal,
+B083_p03,val,normal,
+B083_p22,val,normal,
